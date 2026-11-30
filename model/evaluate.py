@@ -17,7 +17,7 @@ Phase 3: trainiertes Netz gegen den Trab ohne Netz, mit denselben Hunden,
 Stößen und Zufallszahlen, 10-s-Episoden mit 150 mm/s geradeaus:
 
     python model/evaluate.py --policy checkpoints/<lauf>/final.zip
-    python model/evaluate.py --policy model/policies/nova_residual_v1.onnx
+    python model/evaluate.py --policy model/policies/nova_residual_v2.onnx
 
 Dazu die Stoßgrenze: der stärkste Seitenstoß (in 1-N-Schritten), bis zu dem
 Nova nach links und nach rechts nicht umfällt. Am Ende stehen die

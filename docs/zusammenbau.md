@@ -96,5 +96,5 @@ Immer aufgebockt anfangen, jemand am Stecker:
 Ohne `--policy` und ohne `--speed` steht Nova nur auf: Liegepose senden,
 Servostrom an, Enter, langsam aufstehen, stehen, hinlegen. Danach Schritt
 für Schritt: `--speed 50`, dann das Netz mit `--policy
-model/policies/nova_residual_v1.onnx --k 0.25`. Mit `--log logs/lauf1.csv`
+model/policies/nova_residual_v2.onnx --k 0.25`. Mit `--log logs/lauf1.csv`
 wird jeder Takt mitgeschrieben.

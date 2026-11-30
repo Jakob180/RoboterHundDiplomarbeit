@@ -720,6 +720,13 @@ In der Simulation ist der erste Messwert direkt nach dem Start um ca. 20°
 falsch (der Hund setzt sich noch), daher setzt sich die Simulation vorher
 10 Takte.
 
+**Stand 30.11.2026: Lagesensor am Pi.** GY-521 (echter MPU6050, 0x68) über ein Mini-Steckbrett am selben I2C-Bus wie
+der PCA9685. Gyroskop: Nullpunkt ca. −0,7 / −0,1 / −3,7 °/s (zieht `calibrate()` ab), Rauschen am Tisch ca. 0,15 °/s.
+Beschleunigung: flach liegend 12,9 statt 9,81 m/s². 6-Seiten-Test (je ca. 5 s auf jeder Seite, 2 min aufgezeichnet):
+Versatz 0,48 / −0,13 / 2,86 m/s², Faktor 1,000 / 1,003 / 0,980. Mit dieser Korrektur ergeben alle 6 Lagen und eine
+schräge Kontroll-Lage 9,81 m/s² (ohne: 7,2 bis 12,9). Ohne Korrektur hätte der Lagefilter jeden Wert verworfen
+(er nimmt nur 1 g ± 15 %). Offen: Einbaulage im Hund prüfen (Kipp-Test), dann `MOUNT` anpassen.
+
 ### 5.5 Erste Versuche am echten Hund (Reihenfolge)
 
 1. Jeder Servo einzeln, Richtung und Nullpunkt prüfen (Kalibrierung).
@@ -986,7 +993,7 @@ RoboterHundDiplomarbeit/
 │   ├── export_onnx.py     (neu)           SB3 → ONNX + JSON, Vergleichstest
 │   ├── sysid.py           (neu, Phase 4)  Servo-Messungen auswerten → Werte fürs Modell
 │   ├── obstacle_env.py    (neu, optional) 2D-Umgebung für das Hindernis-Netz
-│   └── policies/          (neu)           fertige Netze für den Pi: nova_residual_v1.onnx, nova_full_v1.onnx (+ .json)
+│   └── policies/          (neu)           fertige Netze für den Pi: nova_residual_v2.onnx, nova_full_v2.onnx (+ .json)
 ├── tests/                 (neu)           pytest: Kinematik, Filter, Umgebung, ONNX-Gleichheit, Sicherheitsgrenzen
 ├── requirements-pc.txt    (neu)           matplotlib, mujoco, pytest (+ model/requirements.txt fürs Training)
 └── requirements-pi.txt    (neu)           numpy, onnxruntime, adafruit-circuitpython-servokit, adafruit-circuitpython-mpu6050, gpiozero, lgpio

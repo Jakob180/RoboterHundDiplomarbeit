@@ -316,9 +316,9 @@ def test_pi_loop_walks_like_the_training_environment():
 
 def test_pi_hardware_turns_joint_angles_into_servo_angles():
     import servos
-    from test_mpu6050 import FakeBus
+    from test_mpu6050 import IDEAL, FakeBus
     import mpu6050
-    hw = controller.PiHardware(servos=servos.Servos(), imu=mpu6050.Mpu6050(bus=FakeBus()))
+    hw = controller.PiHardware(servos=servos.Servos(), imu=mpu6050.Mpu6050(bus=FakeBus(), accel_correction=IDEAL))
     angles = policy.joint_dict(policy.STAND_ANGLES)
     hw.send(angles, controller.PERIOD)
     for name, kin in zip(servos.JOINT_ORDER, policy.STAND_ANGLES):

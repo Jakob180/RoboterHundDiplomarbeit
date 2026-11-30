@@ -6,8 +6,8 @@ NOVA_SIM=1 gegen die MuJoCo-Simulation (Software-in-the-Loop). Beobachtung,
 Netz-Ausgabe und Begrenzung kommen aus policy.py, der Lagefilter aus imu.py:
 genau derselbe Code wie im Training.
 
-    NOVA_SIM=1 python src/controller.py --policy model/policies/nova_full_v1.onnx --k 1 --speed 150
-    python src/controller.py --hardware --policy model/policies/nova_residual_v1.onnx --k 0.25 --speed 100
+    NOVA_SIM=1 python src/controller.py --policy model/policies/nova_full_v2.onnx --k 1 --speed 150
+    python src/controller.py --hardware --policy model/policies/nova_residual_v2.onnx --k 0.25 --speed 100
 
 Sicherheit (Plan 5.4):
 - k (0 bis 1) blendet zwischen klassischem Trab (0) und Netz (1) über. Standard 0.

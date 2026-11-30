@@ -9,7 +9,8 @@ dem Komplementärfilter steht in imu.py und ist für Sim und Pi dieselbe.
     imu.calibrate()        # Hund muss dabei still stehen (Nullpunkt des Gyroskops)
     gyro, accel = imu.read()
 
-Braucht am Pi `smbus2` im venv. Noch nicht am echten Sensor getestet.
+Braucht am Pi `smbus2` im venv. Am echten Sensor ausgelesen (30.11.2026, mit Korrektur unten),
+noch nicht im Hund eingebaut (Einbaulage `MOUNT` offen).
 """
 
 from __future__ import annotations
@@ -43,6 +44,14 @@ ACCEL_SCALE = 8192.0         # LSB pro g bei ±4 g
 # x nach vorne, z nach oben. Am echten Hund prüfen (Hund nach vorne kippen -> Drehrate um y).
 MOUNT = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
 
+# Korrektur des Beschleunigungssensors in Sensor-Achsen: richtig = Faktor · (angezeigt − Versatz).
+# Gemessen am 30.11.2026 mit dem 6-Seiten-Test (Sensor auf alle 6 Seiten gelegt, je Lage muss 1 g
+# herauskommen). Flach liegend zeigte er 12,9 m/s² statt 9,81 (z-Versatz ca. 0,29 g), ohne Korrektur
+# würde der Lagefilter jeden Wert verwerfen. Gilt nur für diesen einen Sensor: bei Tausch neu messen.
+ACCEL_OFFSET = (0.476, -0.129, 2.860)   # m/s²
+ACCEL_GAIN = (0.9997, 1.0029, 0.9797)
+ACCEL_CORRECTION = (ACCEL_OFFSET, ACCEL_GAIN)
+
 STILL = math.radians(1.0)    # rad/s: so viel darf das Gyroskop beim Nullpunkt-Abgleich schwanken
 
 
@@ -52,13 +61,14 @@ def _signed(high: int, low: int) -> int:
 
 
 class Mpu6050:
-    def __init__(self, bus=None, address: int = ADDRESS, mount=MOUNT) -> None:
+    def __init__(self, bus=None, address: int = ADDRESS, mount=MOUNT, accel_correction=ACCEL_CORRECTION) -> None:
         if bus is None:
             from smbus2 import SMBus  # erst hier, damit die Datei auch am PC ohne smbus2 geht
 
             bus = SMBus(1)
         self.bus, self.address = bus, address
         self.mount = np.asarray(mount, dtype=float)
+        self.accel_offset, self.accel_gain = (np.asarray(v, dtype=float) for v in accel_correction)
         self.gyro_bias = np.zeros(3)  # rad/s, aus calibrate()
         chip = bus.read_byte_data(address, WHO_AM_I)
         if chip not in KNOWN_CHIPS:
@@ -81,7 +91,7 @@ class Mpu6050:
         """(Drehrate in rad/s, Beschleunigung in m/s²) in Rumpf-Achsen, Nullpunkt abgezogen."""
         gyro, accel = self._raw()
         gyro = self.mount @ gyro - self.gyro_bias
-        accel = self.mount @ accel
+        accel = self.mount @ (self.accel_gain * (accel - self.accel_offset))
         return tuple(float(g) for g in gyro), tuple(float(a) for a in accel)
 
     def calibrate(self, samples: int = 200, sleep=time.sleep, period: float = 0.005) -> None:

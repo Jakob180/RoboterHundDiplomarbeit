@@ -39,9 +39,17 @@ class FakeBus:
         return data
 
 
+IDEAL = ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0))  # Sensor ohne Versatz, für die Umrechnungs-Tests
+
+
 def sensor(**options) -> tuple[mpu6050.Mpu6050, FakeBus]:
     bus = FakeBus(**options)
-    return mpu6050.Mpu6050(bus=bus), bus
+    return mpu6050.Mpu6050(bus=bus, accel_correction=IDEAL), bus
+
+
+def raw(m_per_s2: float) -> int:
+    """Rohwert des Sensors (±4 g) für eine Beschleunigung, wie er ohne Korrektur angezeigt wird."""
+    return round(m_per_s2 / G * 8192)
 
 
 def test_sensor_is_woken_up_and_set_to_its_ranges():
@@ -81,7 +89,7 @@ def test_common_clones_are_accepted(clone):
 def test_mounting_turns_the_axes_into_body_axes():
     bus = FakeBus()
     turned = [[0, -1, 0], [1, 0, 0], [0, 0, 1]]  # Sensor um 90° gedreht eingebaut
-    imu = mpu6050.Mpu6050(bus=bus, mount=turned)
+    imu = mpu6050.Mpu6050(bus=bus, mount=turned, accel_correction=IDEAL)
     bus.set_raw(ax=8192, az=0)                   # 1 g entlang Sensor-x ...
     _, accel = imu.read()
     assert accel == pytest.approx((0.0, G, 0.0), abs=1e-3)  # ... ist Rumpf-y
@@ -104,3 +112,28 @@ def test_calibration_refuses_a_moving_dog():
         bus.set_raw(gx=next(values))             # dreht sich während der Messung
     with pytest.raises(RuntimeError, match="still"):
         imu.calibrate(samples=50, sleep=moving)
+
+
+# 6-Seiten-Test am echten Sensor (30.11.2026, Mittelwerte je Lage in m/s², ohne Korrektur)
+SIX_SIDES = {"z+": (1.32, -0.13, 12.84), "z-": (0.80, -0.50, -7.13), "x+": (10.29, -0.17, 2.47),
+             "x-": (-9.29, -0.16, 3.44), "y+": (1.00, 9.60, 2.06), "y-": (0.28, -9.89, 2.24)}
+
+
+@pytest.mark.parametrize("side", SIX_SIDES)
+def test_measured_correction_gives_one_g_on_every_side(side):
+    # Der verbaute Sensor zeigt flach liegend 12,9 m/s² statt 9,81 (Versatz der z-Achse ca. 0,29 g)
+    bus = FakeBus()
+    imu = mpu6050.Mpu6050(bus=bus)               # mit der gemessenen Korrektur (Standard)
+    ax, ay, az = SIX_SIDES[side]
+    bus.set_raw(ax=raw(ax), ay=raw(ay), az=raw(az))
+    _, accel = imu.read()
+    assert math.dist(accel, (0, 0, 0)) == pytest.approx(G, abs=0.05)
+
+
+def test_correction_is_applied_in_sensor_axes_before_turning():
+    bus = FakeBus()
+    turned = [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+    imu = mpu6050.Mpu6050(bus=bus, mount=turned, accel_correction=((1.0, 0.0, 0.0), (0.5, 1.0, 1.0)))
+    bus.set_raw(ax=raw(2 * G + 1.0), az=0)       # Sensor-x zeigt (1 g + 1 m/s²) · 2 zu viel an
+    _, accel = imu.read()
+    assert accel == pytest.approx((0.0, G, 0.0), abs=1e-2)
