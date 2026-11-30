@@ -7,3 +7,4 @@ numpy
 matplotlib
 pytest
 gymnasium
+pygame-ce                         # Gamecontroller (src/gamepad.py)

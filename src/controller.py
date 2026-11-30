@@ -50,6 +50,13 @@ MAX_STEP = 8.0              # Grad pro Takt beim Aufstehen und Hinlegen höchste
 SIM_MODE = os.environ.get("NOVA_SIM") == "1"
 SETTLE = 10                 # Takte, die sich die Simulation am Anfang setzen darf (sonst 20° Fehlmessung)
 
+PAD_HELP = """Steuerung mit dem Controller:
+  linker Stick nach vorne   vorwärts (je weiter, desto schneller)
+  rechter Stick             drehen
+  Kreis / B                 NOT-AUS (Servos sofort locker)
+  Options / Start           Ende (anhalten, hinlegen)
+  R1 / L1                   Netz-Anteil k um 0,25 höher / niedriger"""
+
 
 class Cycle(NamedTuple):
     """Was in einem Takt passiert ist."""
@@ -109,7 +116,7 @@ class DryHardware:
 class SimHardware:
     """Software-in-the-Loop: MuJoCo statt Servos und Lagesensor (nur PC). send() rechnet einen Takt Physik."""
 
-    def __init__(self, start: Pose = STAND) -> None:
+    def __init__(self, start: Pose = STAND, view: bool = False) -> None:
         from sim import NovaSim  # erst hier: MuJoCo gibt es am Pi nicht
 
         self.sim = NovaSim(self_collision=True)
@@ -118,6 +125,20 @@ class SimHardware:
         for _ in range(SETTLE):  # erst aufsetzen lassen: Der erste Messwert direkt nach dem Start ist verfälscht
             self.sim.step(angles)
         self.relaxed = False
+        self.viewer = None
+        self._shown = 0.0
+        if view:  # Fenster wie in sim.py, Kamera folgt dem Rumpf; dann läuft alles in Echtzeit
+            import mujoco
+            import mujoco.viewer
+
+            self.viewer = mujoco.viewer.launch_passive(self.sim.model, self.sim.data)
+            self.viewer.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+            self.viewer.cam.trackbodyid = self.sim.torso_id
+            self.viewer.cam.distance, self.viewer.cam.elevation, self.viewer.cam.azimuth = 0.9, -15, 120
+
+    @property
+    def window_closed(self) -> bool:
+        return self.viewer is not None and not self.viewer.is_running()
 
     def read_imu(self):
         return self.sim.imu()
@@ -125,6 +146,12 @@ class SimHardware:
     def send(self, angles, dt: float) -> None:
         if not self.relaxed:
             self.sim.step(angles, dt)
+        if self.viewer is not None and self.viewer.is_running():
+            wait = self._shown + dt - time.perf_counter()
+            if wait > 0:
+                time.sleep(wait)  # Aufstehen und Hinlegen auch im Fenster in Echtzeit
+            self.viewer.sync()
+            self._shown = time.perf_counter()
 
     def relax(self) -> None:
         self.relaxed = True
@@ -297,13 +324,18 @@ class Controller:
         return ok
 
     def lie_down(self, seconds: float = 2.0) -> None:
-        """Anhalten, langsam in die Liegepose, dann Servos locker."""
+        """Anhalten, langsam in die Liegepose, dann Servos locker. Nach Umfallen oder Not-Aus: nichts mehr senden."""
         self.set_command(0.0, 0.0)
-        if self.state != "umgefallen":
+        if self.state not in ("umgefallen", "aus"):
             self._move(joint_array(body_ik(LIE.feet, LIE.body)), seconds, "hinlegen")
         self.hardware.relax()
         if self.state != "umgefallen":
             self.state = "aus"
+
+    def emergency_stop(self) -> None:
+        """Not-Aus: Servos sofort locker, danach wird nichts mehr gesendet."""
+        self.hardware.relax()
+        self.state = "aus"
 
     def close(self) -> None:
         if self._log_file is not None:
@@ -317,11 +349,12 @@ class Controller:
 
 def run(
     controller: Controller, seconds: float, period: float = PERIOD, clock=time.perf_counter, sleep=time.sleep,
-    timings: list | None = None,
+    timings: list | None = None, before=None,
 ) -> int:
     """`seconds` lang alle `period` s einen Takt. Gibt die Zahl der Takte zurück.
 
     timings: Liste, in die die Rechenzeit jedes Takts (s) geschrieben wird.
+    before: wird vor jedem Takt mit der Uhrzeit aufgerufen (z. B. Controller lesen); False = aufhören.
     """
     total = round(seconds / period)
     start = clock()
@@ -333,6 +366,8 @@ def run(
             start = now - n * period  # weit hinten: nicht alles aufholen, ab jetzt neu im Takt
         dt = now - last if n else period
         last = now
+        if before is not None and not before(now):
+            return n + 1
         controller.step(dt, late)
         if timings is not None:
             timings.append(clock() - now)
@@ -344,13 +379,40 @@ def run(
     return total
 
 
+def drive(
+    controller: Controller, pad, seconds: float = 3600.0, period: float = PERIOD, clock=time.perf_counter,
+    sleep=time.sleep,
+) -> int:
+    """Mit dem Gamecontroller steuern (gamepad.py), bis Start/Options, Not-Aus oder `seconds` vorbei sind."""
+    from gamepad import Teleop
+
+    teleop = Teleop()
+
+    def before(now: float) -> bool:
+        if getattr(controller.hardware, "window_closed", False):
+            return False  # Simulationsfenster zugemacht
+        action = teleop.update(pad.read(), now)
+        if action.emergency_stop:
+            controller.emergency_stop()
+            return False
+        if action.finish:
+            return False
+        controller.k += action.k_change
+        controller.set_command(action.speed, action.yaw_rate)
+        return True
+
+    return run(controller, seconds, period, clock, sleep, before=before)
+
+
 def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Nova laufen lassen (am Pi oder mit NOVA_SIM=1 in der Simulation)")
     parser.add_argument("--policy", help="Netz (.onnx aus model/policies), ohne: klassischer Trab")
     parser.add_argument("--k", type=float, default=0.0, help="Netz-Anteil 0 (Trab) bis 1 (nur Netz), Standard 0")
     parser.add_argument("--speed", type=float, default=0.0, help="Tempo in mm/s, Standard 0 (auf der Stelle)")
     parser.add_argument("--yaw", type=float, default=0.0, help="Drehrate in °/s (+ = links)")
-    parser.add_argument("--seconds", type=float, default=10.0, help="so lange laufen")
+    parser.add_argument("--seconds", type=float, help="so lange laufen (Standard 10 s, mit --pad 1 h)")
+    parser.add_argument("--pad", action="store_true", help="mit dem Gamecontroller steuern (gamepad.py)")
+    parser.add_argument("--view", action="store_true", help="Simulation im Fenster zeigen (nur mit NOVA_SIM=1)")
     parser.add_argument("--log", help="Protokoll als CSV, z. B. logs/lauf1.csv")
     parser.add_argument("--hardware", action="store_true", help="echte Servos bewegen (nur am Pi)")
     parser.add_argument("--dry", action="store_true",
@@ -366,12 +428,26 @@ def main(argv=None) -> int:
         print("Achtung: Das bewegt die echten Servos. Erst mit --hardware, und nur wenn jemand am Not-Aus steht.\n"
               "Zum Testen am PC: NOVA_SIM=1 setzen (Simulation).")
         return 2
+    seconds = args.seconds if args.seconds is not None else (3600.0 if args.pad else 10.0)
+    pad = None
+    if args.pad:
+        import gamepad
+
+        try:
+            pad = gamepad.PygamePad()
+        except RuntimeError as error:
+            print(error)
+            return 2
+        print(PAD_HELP)
+        if args.policy:
+            print("Hinweis: Die Netze haben bisher nur geradeaus gelernt. Drehen mit dem Netz erst nach dem "
+                  "nächsten Training, bis dahin zum Drehen k = 0 (L1).")
     network = None
     if args.policy:
         from policy import OnnxNetwork
 
         network = OnnxNetwork(args.policy)
-    hardware = SimHardware(start=LIE) if SIM_MODE else PiHardware()
+    hardware = SimHardware(start=LIE, view=args.view) if SIM_MODE else PiHardware()
     controller = Controller(hardware, network, k=args.k, log=args.log)
     try:
         controller.hold(LIE, 0.5)
@@ -382,15 +458,17 @@ def main(argv=None) -> int:
             return 1
         controller.hold(STAND, 1.0)
         controller.set_command(args.speed, args.yaw)
-        if SIM_MODE:
+        if pad is not None:
+            cycles = drive(controller, pad, seconds)
+        elif SIM_MODE:
             cycles = 0
-            for _ in range(round(args.seconds / PERIOD)):
+            for _ in range(round(seconds / PERIOD)):
                 controller.step()
                 cycles += 1
                 if controller.state != "laeuft":
                     break
         else:
-            cycles = run(controller, args.seconds)
+            cycles = run(controller, seconds)
         state = controller.state
     except KeyboardInterrupt:
         print("\nAbgebrochen.")
@@ -418,7 +496,7 @@ def dry_run(args) -> int:
     controller = Controller(DryHardware(), network, k=args.k, log=args.log)
     controller.set_command(args.speed, args.yaw)
     timings: list[float] = []
-    cycles = run(controller, args.seconds, timings=timings)
+    cycles = run(controller, args.seconds if args.seconds is not None else 10.0, timings=timings)
     controller.close()
     ms = np.array(timings) * 1000
     print(f"{cycles} Takte. Rechenzeit pro Takt: Mittel {ms.mean():.2f} ms, 99 % unter {np.percentile(ms, 99):.2f} ms, "

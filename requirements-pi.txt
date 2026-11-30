@@ -6,3 +6,4 @@ gpiod                             # braucht Blinka am Pi 5
 smbus2                            # Lagesensor MPU6050 über I2C (src/mpu6050.py)
 numpy
 onnxruntime                       # fertiges Netz ausführen (src/policy.py)
+pygame-ce                         # Gamecontroller per Bluetooth (src/gamepad.py)

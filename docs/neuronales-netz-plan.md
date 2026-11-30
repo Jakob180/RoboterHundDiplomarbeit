@@ -727,6 +727,11 @@ Versatz 0,48 / −0,13 / 2,86 m/s², Faktor 1,000 / 1,003 / 0,980. Mit dieser Ko
 schräge Kontroll-Lage 9,81 m/s² (ohne: 7,2 bis 12,9). Ohne Korrektur hätte der Lagefilter jeden Wert verworfen
 (er nimmt nur 1 g ± 15 %). Offen: Einbaulage im Hund prüfen (Kipp-Test), dann `MOUNT` anpassen.
 
+**Stand 30.11.2026: Gamecontroller.** `src/gamepad.py` + `controller.py --pad`: Sticks geben Tempo (0 bis 200 mm/s) und
+Drehrate (±28,6 °/s) vor, Kreis/B = Not-Aus, Options/Start = Ende, R1/L1 = Netz-Anteil k. Verbindung weg -> stehen bleiben.
+Am PC mit `NOVA_SIM=1 ... --pad --view` gegen die Simulation im Fenster. Offen: Drehbefehle ins nächste Training
+(bisher nur geradeaus trainiert), Controller am Pi per Bluetooth koppeln.
+
 ### 5.5 Erste Versuche am echten Hund (Reihenfolge)
 
 1. Jeder Servo einzeln, Richtung und Nullpunkt prüfen (Kalibrierung).

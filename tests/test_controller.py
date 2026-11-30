@@ -226,6 +226,94 @@ def test_realtime_loop_notices_when_it_is_late():
 
 
 # ---------------------------------------------------------------------------
+# Steuern mit dem Gamecontroller
+# ---------------------------------------------------------------------------
+
+class FakePad:
+    """Liefert der Reihe nach vorgegebene Zustände, danach None (Controller weg)."""
+
+    def __init__(self, states) -> None:
+        self.states = list(states)
+
+    def read(self):
+        return self.states.pop(0) if self.states else None
+
+
+def pressed(*buttons, forward=0.0, turn=0.0):
+    from gamepad import PadState
+    return PadState(forward=forward, turn=turn, buttons=frozenset(buttons))
+
+
+def drive(c, states, seconds=5.0):
+    clock = FakeClock()
+    return controller.drive(c, FakePad(states), seconds, clock=clock, sleep=clock.sleep)
+
+
+def test_gamepad_sticks_steer_the_trot():
+    c = controller.Controller(FakeHardware())
+    drive(c, [pressed(forward=1.0, turn=1.0)] * 50 + [pressed("ende")])
+    assert c.mode.target_speed == pytest.approx(policy.MAX_SPEED)
+    assert c.mode.target_yaw_rate == pytest.approx(-policy.MAX_YAW_RATE)
+    assert c.mode.speed > 100.0                     # wird weich angefahren, nach 1 s schon schnell
+    assert c.state == "laeuft"
+
+
+def test_start_button_ends_the_loop():
+    c = controller.Controller(FakeHardware())
+    cycles = drive(c, [pressed(forward=1.0)] * 20 + [pressed("ende")])
+    assert cycles == 21
+
+
+def test_emergency_stop_relaxes_the_servos_at_once():
+    hw = FakeHardware()
+    c = controller.Controller(hw)
+    cycles = drive(c, [pressed(forward=1.0)] * 10 + [pressed("not_aus")] + [pressed(forward=1.0)] * 10)
+    assert hw.relaxed and c.state == "aus"
+    assert cycles == 11
+    assert len(hw.sent) == 10                       # nach dem Not-Aus geht nichts mehr an die Servos
+    c.lie_down()                                    # läuft am Ende immer (finally in main)
+    assert len(hw.sent) == 10                       # ... und darf die Servos nicht wieder einschalten
+
+
+def test_lost_gamepad_stops_walking_but_keeps_standing():
+    hw = FakeHardware()
+    c = controller.Controller(hw)
+    cycles = drive(c, [pressed(forward=1.0)] * 10, seconds=1.0)   # danach liefert der Controller nichts mehr
+    assert cycles == 50
+    assert c.mode.target_speed == 0.0 and c.mode.target_yaw_rate == 0.0
+    assert not hw.relaxed and c.state == "laeuft"
+
+
+def test_shoulder_buttons_change_the_net_share():
+    c = controller.Controller(FakeHardware(), network=lambda obs: np.zeros(12), k=0.0)
+    drive(c, [pressed("k_hoch"), pressed(), pressed("k_hoch"), pressed(), pressed("k_runter"), pressed("ende")])
+    assert c.k == pytest.approx(0.25)
+    drive(c, [pressed("k_hoch"), pressed()] * 6 + [pressed("ende")])
+    assert c.k == 1.0                               # nie über 1
+
+
+def test_command_line_steers_the_simulation_with_the_gamepad(monkeypatch, capsys):
+    import re
+    import gamepad
+    states = [pressed(forward=1.0)] * 100 + [pressed("ende")]   # 2 s vorwärts (in Echtzeit), dann Ende
+    monkeypatch.setattr(gamepad, "PygamePad", lambda: FakePad(states))
+    assert controller.main(["--pad"]) == 0
+    out = capsys.readouterr().out
+    assert "Kreis" in out                            # Belegung wird angezeigt
+    assert float(re.search(r"Strecke (-?\d+) mm", out).group(1)) > 100
+
+
+def test_command_line_without_gamepad_says_what_is_missing(monkeypatch, capsys):
+    import gamepad
+
+    def missing():
+        raise RuntimeError("Kein Controller gefunden. Mit USB anstecken oder per Bluetooth koppeln.")
+    monkeypatch.setattr(gamepad, "PygamePad", missing)
+    assert controller.main(["--pad"]) == 2
+    assert "Kein Controller" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------
 # Software-in-the-Loop: dieselbe Schleife gegen MuJoCo
 # ---------------------------------------------------------------------------
 
