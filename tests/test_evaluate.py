@@ -191,3 +191,18 @@ def test_networks_load_from_zip_and_onnx(tmp_path):
     assert settings_zip["mode"] == settings_onnx["mode"] == "residual"
     assert settings_zip["scales"]["foot"] == settings_onnx["scales"]["foot"] == list(policy.FOOT_SCALE)
     assert from_zip(obs) == pytest.approx(np.clip(from_onnx(obs), -1, 1), abs=1e-5)
+
+
+def test_curve_measures_how_far_nova_turned_against_the_command():
+    # Trab ohne Netz kann lenken: 15 °/s über 10 s sind 150°, er schafft ungefähr so viel
+    r = evaluate.run_curve(None, yaw_rate=15.0)
+    assert r["soll"] == pytest.approx(150.0, abs=10.0)
+    assert r["gedreht"] == pytest.approx(r["soll"], abs=40.0)
+    assert r["umgefallen"] is False
+
+
+def test_compare_includes_left_and_right_curves():
+    out = evaluate.compare(lambda obs: np.zeros(12), episodes=1, scenarios={}, push_max=0.0)
+    assert set(out["Kurven"]) == set(evaluate.CURVES)
+    for name, pair in out["Kurven"].items():
+        assert pair["Trab"]["gedreht"] == pytest.approx(pair["Netz"]["gedreht"], abs=1.0)   # Ausgabe 0 = Trab

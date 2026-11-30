@@ -737,6 +737,10 @@ Am PC mit `NOVA_SIM=1 ... --pad --view` gegen die Simulation im Fenster. Offen: 
 Nur Kalibrierfehler: Trab 0,52 m / 96°, Stufe 1 1,40 m / 21°. Nur Spiel: Trab 0,99 m / 20°, Stufe 1 1,15 m / 4°.
 Entscheidung: Das letzte Training bekommt Drehbefehle (bisher lenkt das Netz bei k = 1 gegen).
 
+**Drehen lernen (30.11.2026):** Training mit Drehbefehlen bis ±28,6 °/s, ein Drittel der Befehle geradeaus.
+Neue Messung in `evaluate.py`: Kurve 15 °/s mit 100 mm/s, 10 s (befohlen 148°). Netze v2: Trab 157°, Stufe 1 157°,
+Stufe 2 −4° (lenkt gegen). Training v3 am PC: residual-v3 → full-bc-v3 → full-ppo-v3.
+
 ### 5.5 Erste Versuche am echten Hund (Reihenfolge)
 
 1. Jeder Servo einzeln, Richtung und Nullpunkt prüfen (Kalibrierung).

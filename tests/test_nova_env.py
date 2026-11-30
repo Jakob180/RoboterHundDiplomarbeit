@@ -7,6 +7,7 @@ import pytest
 from gymnasium.utils.env_checker import check_env
 
 import config
+import policy
 from nova_env import NovaEnv
 from servos import JOINT_ORDER, kinematic_limits
 
@@ -118,7 +119,7 @@ def test_command_changes_every_2_to_4_seconds():
 
 
 def test_turning_commands_only_when_switched_on():
-    straight = NovaEnv(randomize=False, pushes=False)
+    straight = NovaEnv(randomize=False, pushes=False, max_yaw_rate=0.0)
     straight.reset(seed=4)
     assert straight.policy.target_yaw_rate == 0.0
     turning = NovaEnv(randomize=False, pushes=False, max_yaw_rate=20.0)
@@ -297,3 +298,16 @@ def test_dragging_feet_cost_reward():
 def test_stage_2_pays_for_clean_feet_stage_1_stays_as_it_was():
     assert config.REWARD["full"]["fuss_rutschen"] < 0 and config.REWARD["full"]["fusshoehe"] < 0
     assert "fuss_rutschen" not in config.REWARD["residual"] and "fusshoehe" not in config.REWARD["residual"]
+
+
+def test_training_now_includes_turning_but_also_straight_walking():
+    # Seit 30.11.2026: Drehbefehle bis ±28,6 °/s (0,5 rad/s), ein Teil der Befehle bleibt genau geradeaus
+    assert config.COMMAND_YAW_RATE == pytest.approx(policy.MAX_YAW_RATE)
+    env = NovaEnv(randomize=False, pushes=False)
+    yaw = []
+    for seed in range(60):
+        env.reset(seed=seed)
+        yaw.append(env.policy.target_yaw_rate)
+    straight = sum(y == 0.0 for y in yaw) / len(yaw)
+    assert 0.15 < straight < 0.55
+    assert max(abs(y) for y in yaw) > 15.0 and all(abs(y) <= policy.MAX_YAW_RATE + 1e-9 for y in yaw)

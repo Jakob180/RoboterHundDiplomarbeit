@@ -186,7 +186,9 @@ class NovaEnv(gym.Env):
             return
         rng = self.np_random
         speed = rng.uniform(*config.COMMAND_SPEED)
-        yaw_rate = rng.uniform(-self.max_yaw_rate, self.max_yaw_rate) if self.max_yaw_rate else 0.0
+        yaw_rate = 0.0
+        if self.max_yaw_rate and rng.random() >= config.COMMAND_STRAIGHT:
+            yaw_rate = rng.uniform(-self.max_yaw_rate, self.max_yaw_rate)
         self.policy.set_command(speed, yaw_rate)
         self._next_command += rng.uniform(*config.COMMAND_EVERY)
 

@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from gait import Frame, demo_frames  # noqa: E402
 from imu import ComplementaryFilter  # noqa: E402
 import config  # noqa: E402
-from nova_env import NovaEnv  # noqa: E402
+from nova_env import NovaEnv, course_error  # noqa: E402
 from policy import FOOT_SCALE, N_ACTIONS, OnnxNetwork, check_settings  # noqa: E402
 from randomization import Push, Randomization, apply, sample  # noqa: E402
 from sim import CONTROL_HZ, NovaSim, ServoParams, calibration_errors  # noqa: E402
@@ -219,6 +219,26 @@ def run_policy_episode(
             return PolicyResult(None, env.walked / env.commanded, state.y, state.yaw, tilt)
 
 
+CURVES = {"Kurve links 15 °/s": 15.0, "Kurve rechts 15 °/s": -15.0}   # 10 s mit 100 mm/s: 150° befohlen
+CURVE_SPEED = 100.0
+
+
+def run_curve(network: Network | None = None, mode: str = "residual", foot_scale=FOOT_SCALE,
+              yaw_rate: float = 15.0, speed: float = CURVE_SPEED) -> dict:
+    """Eine Kurve fahren: Wie weit hat sich Nova gedreht, wie weit sollte er (Grad)?"""
+    env = NovaEnv(mode=mode if network is not None else "residual", foot_scale=foot_scale)
+    obs, _ = env.reset(seed=0, options={"randomization": Randomization(), "command": (speed, yaw_rate)})
+    turned, last = 0.0, env.sim.torso().yaw
+    while True:
+        action = np.zeros(N_ACTIONS) if network is None else network(obs)
+        obs, _, fallen, truncated, _ = env.step(action)
+        yaw = env.sim.torso().yaw
+        turned += course_error(yaw, last)    # aufsummieren, damit über 180° nichts umspringt
+        last = yaw
+        if fallen or truncated:
+            return {"gedreht": round(turned, 1), "soll": round(env.policy.trot.heading, 1), "umgefallen": bool(fallen)}
+
+
 def push_limit(
     network: Network | None = None, mode: str = "residual", foot_scale=FOOT_SCALE,
     direction: int = +1, step: float = 1.0, max_force: float = PUSH_MAX,
@@ -272,6 +292,11 @@ def compare(
     dogs = [sample(np.random.default_rng((seed, i)), True, duration) for i in range(episodes)]
     out["Randomisiert"]["Trab"] = _summary([run_policy_episode(r) for r in dogs])
     out["Randomisiert"]["Netz"] = _summary([run_policy_episode(r, network, mode, foot_scale=foot_scale) for r in dogs])
+    out["Kurven"] = {
+        name: {"Trab": run_curve(None, yaw_rate=rate),
+               "Netz": run_curve(network, mode, foot_scale, yaw_rate=rate)}
+        for name, rate in CURVES.items()
+    }
     for who, net in (("Trab", None), ("Netz", network)):
         out["Stoßgrenze"][who] = {
             side: push_limit(net, mode, foot_scale, sign, push_step, push_max) for side, sign in PUSH_DIRECTIONS.items()
@@ -341,6 +366,11 @@ def print_comparison(out: dict) -> None:
         a, b = out["Randomisiert"]["Trab"][key], out["Randomisiert"]["Netz"][key]
         show = (lambda v: "–" if v is None else f"{v:.3g}")
         print(f"  {key:24s} Trab {show(a):>7s} | Netz {show(b):>7s}")
+    if out.get("Kurven"):
+        print(f"\nKurven ({CURVE_SPEED:.0f} mm/s, 10 s): gedreht / befohlen")
+        for name, pair in out["Kurven"].items():
+            show = (lambda c: "fällt um" if c["umgefallen"] else f"{c['gedreht']:+6.1f}° / {c['soll']:+6.1f}°")
+            print(f"  {name:22s} Trab {show(pair['Trab'])} | Netz {show(pair['Netz'])}")
     if out.get("Stoßgrenze"):
         print("\nStoßgrenze (stärkster Seitenstoß ohne Umfallen, 0,2 s):")
         for side in PUSH_DIRECTIONS:

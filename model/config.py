@@ -16,7 +16,8 @@ WARMUP_SECONDS = 0.5         # vorher stehen, damit sich Hund und Lagefilter ber
 # Befehl: wechselt alle 2 bis 4 s
 COMMAND_EVERY = (2.0, 4.0)   # s
 COMMAND_SPEED = (0.0, 200.0)  # mm/s
-COMMAND_YAW_RATE = 0.0       # ± °/s; erst geradeaus, später bis 28,6 (0,5 rad/s)
+COMMAND_YAW_RATE = 28.6479    # ± °/s (0,5 rad/s wie policy.MAX_YAW_RATE); bis 29.11.2026 nur geradeaus (0)
+COMMAND_STRAIGHT = 1 / 3      # so viele Befehle genau geradeaus, damit das Netz das nicht verlernt
 
 # Abbruch: umgefallen
 FALL_HEIGHT = 80.0           # mm, Rumpfmitte tiefer
