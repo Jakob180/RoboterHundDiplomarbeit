@@ -438,6 +438,7 @@ def main(argv=None) -> int:
         except RuntimeError as error:
             print(error)
             return 2
+        print(f"Controller: {getattr(pad, 'name', '?')}")
         print(PAD_HELP)
         if args.policy:
             print("Hinweis: Die Netze haben bisher nur geradeaus gelernt. Drehen mit dem Netz erst nach dem "

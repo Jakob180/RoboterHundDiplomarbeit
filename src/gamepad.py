@@ -11,6 +11,8 @@ Belegung (bei allen Controllern gleich, SDL ordnet die Tasten zu):
 Sicherheit: Liefert der Controller nichts mehr (Akku leer, außer Reichweite), bleibt Nova stehen.
 Teleop rechnet nur (testbar), PygamePad liest den echten Controller (braucht pygame-ce).
 
+Controller prüfen (zeigt, was ankommt):  python src/gamepad.py   (oder mit --fenster, --nummer 1)
+
 Noch nicht auf der Hardware getestet.
 """
 
@@ -75,9 +77,10 @@ class Teleop:
 class PygamePad:
     """Liest den ersten angeschlossenen Controller über pygame-ce (SDL). read() -> PadState oder None."""
 
-    def __init__(self) -> None:
+    def __init__(self, index: int | None = None, window: bool = False) -> None:
         # kein Fenster nötig; Controller auch lesen, wenn ein anderes Fenster (MuJoCo) vorne ist
-        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+        if not window:
+            os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
         os.environ.setdefault("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1")
         os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
         try:
@@ -89,19 +92,41 @@ class PygamePad:
             raise RuntimeError("Für den Controller fehlt pygame-ce: python -m pip install pygame-ce")
         self.pygame = pygame
         pygame.display.init()
+        if window:
+            pygame.display.set_mode((360, 80))
+            pygame.display.set_caption("Nova Controller")
         sdl_controller.init()
         self._sdl = sdl_controller
+        self.index = index
         self.pad = None
+        self.name = "?"
         self._connect()
         if self.pad is None:
-            raise RuntimeError("Kein Controller gefunden. Mit USB anstecken oder per Bluetooth koppeln.")
+            others = [f"{i}: {name}" for i, name, _ in self.devices()]
+            hint = f" Gefunden, aber nicht als Gamecontroller erkannt: {'; '.join(others)}." if others else ""
+            raise RuntimeError("Kein Controller gefunden. Mit USB anstecken oder per Bluetooth koppeln." + hint)
+
+    def devices(self) -> list[tuple[int, str, bool]]:
+        """Alle Eingabegeräte: (Nummer, Name, als Gamecontroller erkannt)."""
+        self.pygame.joystick.init()
+        return [(i, self.pygame.joystick.Joystick(i).get_name(), bool(self._sdl.is_controller(i)))
+                for i in range(self.pygame.joystick.get_count())]
 
     def _connect(self) -> None:
-        for i in range(self._sdl.get_count()):
-            if self._sdl.is_controller(i):
+        numbers = [self.index] if self.index is not None else range(self._sdl.get_count())
+        for i in numbers:
+            if i < self._sdl.get_count() and self._sdl.is_controller(i):
                 self.pad = self._sdl.Controller(i)
-                self.name = self.pad.name
+                self.name = str(self.pad.name)
                 return
+
+    def raw_axes(self) -> dict[str, float]:
+        """Alle Achsen von -1 bis 1 (zum Prüfen, ob eine Achse nicht in der Mitte steht)."""
+        pg = self.pygame
+        names = ("LEFTX", "LEFTY", "RIGHTX", "RIGHTY", "TRIGGERLEFT", "TRIGGERRIGHT")
+        if self.pad is None:
+            return {}
+        return {n: self.pad.get_axis(getattr(pg, f"CONTROLLER_AXIS_{n}")) / 32767.0 for n in names}
 
     def read(self) -> PadState | None:
         pg = self.pygame
@@ -118,3 +143,47 @@ class PygamePad:
         # SDL: Stick nach vorne = negative y-Achse
         return PadState(forward=-axis(pg.CONTROLLER_AXIS_LEFTY), turn=axis(pg.CONTROLLER_AXIS_RIGHTX),
                         buttons=frozenset(pressed))
+
+
+def describe(state: PadState | None) -> str:
+    """Eine Zeile für das Testprogramm: was gerade vom Controller ankommt."""
+    if state is None:
+        return "Controller weg (nicht verbunden)"
+    buttons = ", ".join(sorted(state.buttons)) or "-"
+    return f"vor {state.forward:+.2f}  drehen {state.turn:+.2f}  Tasten: {buttons}"
+
+
+def main(argv=None) -> int:
+    """Controller prüfen: zeigt 20 s lang, was ankommt. Sticks bewegen, Tasten drücken."""
+    import argparse
+    import time
+
+    parser = argparse.ArgumentParser(description="Gamecontroller prüfen")
+    parser.add_argument("--nummer", type=int, help="dieses Gerät nehmen (Nummer aus der Liste)")
+    parser.add_argument("--fenster", action="store_true", help="mit kleinem Fenster lesen (falls ohne nichts ankommt)")
+    parser.add_argument("--sekunden", type=float, default=20.0)
+    args = parser.parse_args(argv)
+    try:
+        pad = PygamePad(index=args.nummer, window=args.fenster)
+    except RuntimeError as error:
+        print(error)
+        return 2
+    print("Gefundene Geräte:")
+    for i, name, is_pad in pad.devices():
+        print(f"  {i}: {name}  ({'Gamecontroller' if is_pad else 'kein Gamecontroller'})")
+    print(f"Verwendet: {pad.name}")
+    print("Ruhig liegen lassen, dann Sticks bewegen und Tasten drücken (Strg+C beendet):")
+    start = time.monotonic()
+    try:
+        while time.monotonic() - start < args.sekunden:
+            state = pad.read()
+            axes = "  ".join(f"{k} {v:+.2f}" for k, v in pad.raw_axes().items())
+            print(f"{describe(state)}   |   {axes}", flush=True)
+            time.sleep(0.25)
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -77,3 +77,10 @@ def test_reader_without_pygame_explains_what_to_install(monkeypatch):
     monkeypatch.setitem(__import__("sys").modules, "pygame", None)
     with pytest.raises(RuntimeError, match="pygame-ce"):
         gamepad.PygamePad()
+
+
+def test_diagnosis_line_shows_sticks_and_buttons():
+    line = gamepad.describe(pad(0.5, -1.0, "not_aus", "k_hoch"))
+    assert "vor +0.50" in line and "drehen -1.00" in line
+    assert "k_hoch" in line and "not_aus" in line
+    assert "Controller weg" in gamepad.describe(None)
