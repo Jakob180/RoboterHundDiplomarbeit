@@ -319,3 +319,41 @@ class OnnxNetwork:
         """34 Eingänge -> 12 Ausgaben (noch nicht begrenzt, das macht mode.act())."""
         x = np.asarray(obs, dtype=np.float32).reshape(1, -1)
         return self._session.run(["action"], {"obs": x})[0][0].astype(float)
+
+
+class ZipNetwork:
+    """Dasselbe Netz direkt aus der Trainingsdatei (.zip, braucht stable-baselines3 und PyTorch).
+
+    Für den PC: Dort gibt es onnxruntime für Python 3.15 unter Windows noch nicht.
+    """
+
+    def __init__(self, path, mode: _Mode | None = None) -> None:
+        from stable_baselines3 import PPO  # erst hier: am Pi gibt es das nicht
+
+        path = Path(path)
+        self.settings = json.loads((path.parent / "settings.json").read_text(encoding="utf-8"))
+        self.mode = self.settings.get("mode")
+        check_settings(self.settings, path.name, mode)
+        self._model = PPO.load(path, device="cpu")
+
+    def __call__(self, obs) -> np.ndarray:
+        x = np.asarray(obs, dtype=np.float32)
+        return np.asarray(self._model.predict(x, deterministic=True)[0], dtype=float).reshape(-1)
+
+
+def open_network(path, mode: _Mode | None = None):
+    """Netz laden: .onnx (Pi, Laptop) oder .zip aus checkpoints/ (PC)."""
+    path = Path(path)
+    if path.suffix == ".zip":
+        return ZipNetwork(path, mode)
+    if path.suffix != ".onnx":
+        raise ValueError(f"Unbekanntes Netz {path.name}: erwartet .onnx oder .zip")
+    try:
+        import onnxruntime  # noqa: F401
+    except ImportError:
+        source = json.loads(path.with_suffix(".json").read_text(encoding="utf-8")).get("source", "<lauf>/final.zip")
+        raise RuntimeError(
+            "onnxruntime fehlt (für Python 3.15 unter Windows gibt es das noch nicht). Stattdessen dasselbe Netz "
+            f"aus dem Training nehmen: --policy checkpoints/{source}"
+        ) from None
+    return OnnxNetwork(path, mode)

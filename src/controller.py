@@ -38,7 +38,7 @@ from gait import LIE, STAND, Pose
 from imu import ComplementaryFilter
 from kinematics import body_ik
 from policy import (
-    CONTROL_HZ, FullMode, ResidualMode, clamp_angles, joint_array, joint_dict, mode_from_settings,
+    CONTROL_HZ, FullMode, ResidualMode, clamp_angles, joint_array, joint_dict, mode_from_settings, open_network,
 )
 from servos import JOINT_ORDER, to_servo_angle
 
@@ -417,7 +417,7 @@ def drive(
 
 def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Nova laufen lassen (am Pi oder mit NOVA_SIM=1 in der Simulation)")
-    parser.add_argument("--policy", help="Netz (.onnx aus model/policies), ohne: klassischer Trab")
+    parser.add_argument("--policy", help="Netz (.onnx aus model/policies oder .zip aus checkpoints/), ohne: Trab")
     parser.add_argument("--k", type=float, default=0.0, help="Netz-Anteil 0 (Trab) bis 1 (nur Netz), Standard 0")
     parser.add_argument("--speed", type=float, default=0.0, help="Tempo in mm/s, Standard 0 (auf der Stelle)")
     parser.add_argument("--yaw", type=float, default=0.0, help="Drehrate in °/s (+ = links)")
@@ -442,9 +442,11 @@ def main(argv=None) -> int:
     seconds = args.seconds if args.seconds is not None else (3600.0 if args.pad else 10.0)
     network = None
     if args.policy:
-        from policy import OnnxNetwork
-
-        network = OnnxNetwork(args.policy)
+        try:
+            network = open_network(args.policy)
+        except RuntimeError as error:
+            print(error)
+            return 2
     hardware = SimHardware(start=LIE, view=args.view) if SIM_MODE else PiHardware()
     pad = None
     if args.pad:  # nach dem Simulationsfenster, damit das Controller-Fenster vorne ist (Windows liefert nur dorthin)
@@ -503,9 +505,11 @@ def dry_run(args) -> int:
     """Ganze Schleife in Echtzeit ohne Hardware: Wie lange rechnet ein Takt? (Plan Phase 4, auch am Pi)"""
     network = None
     if args.policy:
-        from policy import OnnxNetwork
-
-        network = OnnxNetwork(args.policy)
+        try:
+            network = open_network(args.policy)
+        except RuntimeError as error:
+            print(error)
+            return 2
     controller = Controller(DryHardware(), network, k=args.k, log=args.log)
     controller.set_command(args.speed, args.yaw)
     timings: list[float] = []

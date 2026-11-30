@@ -1,6 +1,8 @@
 """Schnittstelle zum Netz: Beobachtung und sichere Gelenkwinkel, Stufe 1 und 2."""
 
 import math
+import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -323,3 +325,37 @@ def test_networks_from_before_the_geometry_check_are_refused():
     old["version"] = 1
     with pytest.raises(ValueError, match="version"):
         policy.check_settings(old)
+
+
+# ---------------------------------------------------------------------------
+# Netz öffnen: .onnx (Pi, Laptop) oder .zip aus dem Training (PC, dort fehlt onnxruntime für Python 3.15)
+# ---------------------------------------------------------------------------
+
+_ROOT = Path(__file__).resolve().parent.parent
+_ONNX = _ROOT / "model" / "policies" / "nova_full_v2.onnx"
+_ZIP = _ROOT / "checkpoints" / "full-ppo-v2" / "0-critic-aufwaermen.zip"
+
+
+@pytest.mark.skipif(not _ZIP.exists(), reason="Trainingsdatei nur am Laptop/PC")
+def test_training_file_computes_the_same_as_the_onnx_file():
+    pytest.importorskip("stable_baselines3")
+    pytest.importorskip("onnxruntime")
+    from_zip, from_onnx = policy.open_network(_ZIP), policy.open_network(_ONNX)
+    assert from_zip.settings["mode"] == from_onnx.settings["mode"] == "full"
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        obs = rng.uniform(-1, 1, from_onnx.settings["n_obs"])
+        assert np.allclose(from_zip(obs), from_onnx(obs), atol=1e-5)
+
+
+def test_without_onnxruntime_the_message_names_the_training_file(monkeypatch):
+    monkeypatch.setitem(sys.modules, "onnxruntime", None)
+    with pytest.raises(RuntimeError) as error:
+        policy.open_network(_ONNX)
+    assert "onnxruntime" in str(error.value)
+    assert "checkpoints/full-ppo-v2/0-critic-aufwaermen.zip" in str(error.value).replace("\\", "/")
+
+
+def test_unknown_network_file_is_refused():
+    with pytest.raises(ValueError, match=".onnx"):
+        policy.open_network("netz.pt")

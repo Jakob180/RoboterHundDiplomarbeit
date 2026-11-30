@@ -522,3 +522,10 @@ def test_realtime_loop_can_report_computing_times():
     timings: list[float] = []
     controller.run(controller.Controller(FakeHardware()), 0.2, clock=clock, sleep=clock.sleep, timings=timings)
     assert len(timings) == 10
+
+
+def test_without_onnxruntime_the_program_says_which_file_to_use(monkeypatch, capsys):
+    import sys
+    monkeypatch.setitem(sys.modules, "onnxruntime", None)
+    assert controller.main(["--policy", str(POLICIES / "nova_full_v2.onnx"), "--seconds", "1"]) == 2
+    assert "checkpoints/full-ppo-v2/0-critic-aufwaermen.zip" in capsys.readouterr().out
