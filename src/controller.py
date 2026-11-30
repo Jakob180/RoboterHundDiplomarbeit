@@ -50,6 +50,8 @@ MAX_STEP = 8.0              # Grad pro Takt beim Aufstehen und Hinlegen höchste
 SIM_MODE = os.environ.get("NOVA_SIM") == "1"
 SETTLE = 10                 # Takte, die sich die Simulation am Anfang setzen darf (sonst 20° Fehlmessung)
 
+SHOW_EVERY = 10             # Takte: so oft zeigt das Controller-Fenster neu an (5-mal pro Sekunde)
+
 PAD_HELP = """Steuerung mit dem Controller:
   linker Stick nach vorne   vorwärts (je weiter, desto schneller)
   rechter Stick             drehen
@@ -384,14 +386,20 @@ def drive(
     sleep=time.sleep,
 ) -> int:
     """Mit dem Gamecontroller steuern (gamepad.py), bis Start/Options, Not-Aus oder `seconds` vorbei sind."""
-    from gamepad import Teleop
+    from gamepad import Teleop, describe
 
     teleop = Teleop()
+    show = getattr(pad, "show", None)
+    cycle = [0]
 
     def before(now: float) -> bool:
         if getattr(controller.hardware, "window_closed", False):
             return False  # Simulationsfenster zugemacht
-        action = teleop.update(pad.read(), now)
+        state = pad.read()
+        action = teleop.update(state, now)
+        if show is not None and cycle[0] % SHOW_EVERY == 0:
+            show(f"{describe(state)}\nTempo {action.speed:.0f} mm/s   Drehen {action.yaw_rate:+.0f} °/s   k {controller.k:.2f}")
+        cycle[0] += 1
         if action.emergency_stop:
             controller.emergency_stop()
             return False
@@ -429,8 +437,14 @@ def main(argv=None) -> int:
               "Zum Testen am PC: NOVA_SIM=1 setzen (Simulation).")
         return 2
     seconds = args.seconds if args.seconds is not None else (3600.0 if args.pad else 10.0)
+    network = None
+    if args.policy:
+        from policy import OnnxNetwork
+
+        network = OnnxNetwork(args.policy)
+    hardware = SimHardware(start=LIE, view=args.view) if SIM_MODE else PiHardware()
     pad = None
-    if args.pad:
+    if args.pad:  # nach dem Simulationsfenster, damit das Controller-Fenster vorne ist (Windows liefert nur dorthin)
         import gamepad
 
         try:
@@ -440,15 +454,10 @@ def main(argv=None) -> int:
             return 2
         print(f"Controller: {getattr(pad, 'name', '?')}")
         print(PAD_HELP)
+        print("Reagiert Nova nicht: einmal in das kleine Fenster „Nova Controller“ klicken.")
         if args.policy:
             print("Hinweis: Die Netze haben bisher nur geradeaus gelernt. Drehen mit dem Netz erst nach dem "
                   "nächsten Training, bis dahin zum Drehen k = 0 (L1).")
-    network = None
-    if args.policy:
-        from policy import OnnxNetwork
-
-        network = OnnxNetwork(args.policy)
-    hardware = SimHardware(start=LIE, view=args.view) if SIM_MODE else PiHardware()
     controller = Controller(hardware, network, k=args.k, log=args.log)
     try:
         controller.hold(LIE, 0.5)

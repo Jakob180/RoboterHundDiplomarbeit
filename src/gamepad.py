@@ -95,11 +95,14 @@ class PygamePad:
         self.pygame = pygame
         pygame.display.init()
         if window:
-            pygame.display.set_mode((360, 80))
+            self.screen = pygame.display.set_mode((560, 70))
             pygame.display.set_caption("Nova Controller (offen lassen)")
+            pygame.font.init()
+            self.font = pygame.font.Font(None, 24)
         sdl_controller.init()
         self._sdl = sdl_controller
         self.index = index
+        self.font = getattr(self, "font", None)
         self.pad = None
         self.name = "?"
         self._connect()
@@ -122,6 +125,15 @@ class PygamePad:
                 self.name = str(self.pad.name)
                 return
 
+    def show(self, text: str) -> None:
+        """Text im kleinen Fenster anzeigen (nur wenn es eins gibt)."""
+        if getattr(self, "font", None) is None:
+            return
+        self.screen.fill((20, 24, 30))
+        for i, line in enumerate(text.split("\n")):
+            self.screen.blit(self.font.render(line, True, (230, 235, 240)), (10, 10 + 26 * i))
+        self.pygame.display.flip()
+
     def raw_axes(self) -> dict[str, float]:
         """Alle Achsen von -1 bis 1 (zum Prüfen, ob eine Achse nicht in der Mitte steht)."""
         pg = self.pygame
@@ -132,7 +144,7 @@ class PygamePad:
 
     def read(self) -> PadState | None:
         pg = self.pygame
-        pg.event.pump()
+        pg.event.get()  # Warteschlange leeren (holt auch neue Werte), sonst läuft sie voll und alles wird langsam
         if self.pad is None or not self.pad.attached():
             self.pad = None
             self._connect()

@@ -97,8 +97,17 @@ class FakePygame:
         class Pad:
             name = "PS4 Controller"
 
+            def attached(self) -> bool:
+                return False
+
         self.display = types.SimpleNamespace(init=lambda: None, set_caption=lambda title: None,
                                              set_mode=lambda size: setattr(fake, "window", size))
+        self.drained = 0
+
+        def get():
+            fake.drained += 1
+            return []
+        self.event = types.SimpleNamespace(get=get, pump=lambda: None)
         self.joystick = types.SimpleNamespace(init=lambda: None, get_count=lambda: 1)
         self.controller = types.SimpleNamespace(init=lambda: None, get_count=lambda: 1,
                                                 is_controller=lambda i: True, Controller=lambda i: Pad())
@@ -109,7 +118,8 @@ def fake_pygame(monkeypatch) -> FakePygame:
     import types
     fake = FakePygame()
     module = types.ModuleType("pygame")
-    module.display, module.joystick = fake.display, fake.joystick
+    module.display, module.joystick, module.event = fake.display, fake.joystick, fake.event
+    module.font = types.SimpleNamespace(init=lambda: None, Font=lambda name, size: None)
     sdl2 = types.ModuleType("pygame._sdl2")
     sdl2.controller = fake.controller
     monkeypatch.setitem(sys.modules, "pygame", module)
@@ -132,3 +142,14 @@ def test_on_linux_the_reader_needs_no_window(monkeypatch):
     monkeypatch.setattr(gamepad.os, "name", "posix")
     gamepad.PygamePad()
     assert fake.window is None
+
+
+def test_reader_empties_the_event_queue_every_time(monkeypatch):
+    # Sonst läuft die Warteschlange von Windows voll und alles wird immer langsamer (30.11.2026, PC)
+    fake = fake_pygame(monkeypatch)
+    monkeypatch.setattr(gamepad.os, "name", "posix")
+    reader = gamepad.PygamePad()
+    reader.pad = None              # Controller gerade weg: trotzdem leeren
+    reader.read()
+    reader.read()
+    assert fake.drained == 2

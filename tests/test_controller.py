@@ -292,6 +292,23 @@ def test_shoulder_buttons_change_the_net_share():
     assert c.k == 1.0                               # nie über 1
 
 
+class ShowingPad(FakePad):
+    def __init__(self, states) -> None:
+        super().__init__(states)
+        self.shown: list[str] = []
+
+    def show(self, text: str) -> None:
+        self.shown.append(text)
+
+
+def test_gamepad_window_shows_what_arrives():
+    pad = ShowingPad([pressed(forward=0.5)] * 30 + [pressed("ende")])
+    clock = FakeClock()
+    controller.drive(controller.Controller(FakeHardware()), pad, 5.0, clock=clock, sleep=clock.sleep)
+    assert any("vor +0.50" in text and "Tempo 82 mm/s" in text for text in pad.shown)   # 0,5 -> 82 mm/s
+    assert len(pad.shown) < 10                      # nur ab und zu neu zeichnen, nicht jeden Takt
+
+
 def test_command_line_steers_the_simulation_with_the_gamepad(monkeypatch, capsys):
     import re
     import gamepad
