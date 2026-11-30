@@ -61,6 +61,12 @@ class ServoParams:
     offsets: np.ndarray = field(default_factory=lambda: np.zeros(len(JOINT_ORDER)))  # rad, Kalibrierfehler
 
 
+def calibration_errors(degrees: float = 3.0, seed: int = 1) -> np.ndarray:
+    """Feste zufällige Kalibrierfehler (rad), je Gelenk bis ±3°: dieselben wie in model/evaluate.py."""
+    rng = np.random.default_rng(seed)
+    return np.radians(np.concatenate([rng.uniform(-degrees, degrees, 3) for _ in range(len(JOINT_ORDER) // 3)]))
+
+
 def servo_torque(error: np.ndarray, speed: np.ndarray, p: ServoParams) -> np.ndarray:
     """Moment der Servos in N·m. error = Ziel − Ist (rad), speed = Drehzahl (rad/s)."""
     # (np.minimum/np.maximum statt np.clip, weil das bei 12 Werten deutlich schneller ist.

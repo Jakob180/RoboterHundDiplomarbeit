@@ -529,3 +529,23 @@ def test_without_onnxruntime_the_program_says_which_file_to_use(monkeypatch, cap
     monkeypatch.setitem(sys.modules, "onnxruntime", None)
     assert controller.main(["--policy", str(POLICIES / "nova_full_v2.onnx"), "--seconds", "1"]) == 2
     assert "checkpoints/full-ppo-v2/0-critic-aufwaermen.zip" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("kind, offsets, deadband", [
+    ("kalibrierung", True, 0.0), ("spiel", False, 2.0), ("beides", True, 2.0)])
+def test_simulation_can_have_the_errors_of_a_real_dog(kind, offsets, deadband):
+    import sim
+    hw = controller.SimHardware(errors=kind)
+    assert np.any(hw.sim.params.offsets != 0) == offsets
+    assert np.degrees(hw.sim.params.deadband) == pytest.approx(deadband if deadband else np.degrees(sim.SERVO_DEADBAND))
+
+
+def test_command_line_option_for_errors(capsys):
+    assert controller.main(["--fehler", "--speed", "150", "--seconds", "2"]) == 0
+    assert "Kalibrierfehler" in capsys.readouterr().out
+
+
+def test_errors_only_in_the_simulation(monkeypatch, capsys):
+    monkeypatch.setattr(controller, "SIM_MODE", False)
+    assert controller.main(["--fehler", "--hardware"]) == 2
+    assert "Simulation" in capsys.readouterr().out

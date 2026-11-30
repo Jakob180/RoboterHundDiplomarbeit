@@ -732,6 +732,11 @@ Drehrate (±28,6 °/s) vor, Kreis/B = Not-Aus, Options/Start = Ende, R1/L1 = Net
 Am PC mit `NOVA_SIM=1 ... --pad --view` gegen die Simulation im Fenster. Offen: Drehbefehle ins nächste Training
 (bisher nur geradeaus trainiert), Controller am Pi per Bluetooth koppeln.
 
+**Vorführung in der Simulation (30.11.2026):** `controller.py --fehler` gibt dem simulierten Hund Kalibrierfehler ±3° und
+2° Spiel. 10 s mit 150 mm/s: Trab 0,33 m vorwärts, 127° abgedreht; Stufe 1 (k = 1) 1,12 m, 28°; Stufe 2 1,13 m, 24°.
+Nur Kalibrierfehler: Trab 0,52 m / 96°, Stufe 1 1,40 m / 21°. Nur Spiel: Trab 0,99 m / 20°, Stufe 1 1,15 m / 4°.
+Entscheidung: Das letzte Training bekommt Drehbefehle (bisher lenkt das Netz bei k = 1 gegen).
+
 ### 5.5 Erste Versuche am echten Hund (Reihenfolge)
 
 1. Jeder Servo einzeln, Richtung und Nullpunkt prüfen (Kalibrierung).

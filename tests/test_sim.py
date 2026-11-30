@@ -239,3 +239,11 @@ def test_imu_delay_longer_than_the_record_gives_the_oldest_value():
     first = s.imu()
     s.step(STAND, period=0.002)
     assert s.imu(delay=1.0) == first
+
+
+def test_calibration_errors_are_the_same_three_degree_pattern_every_time():
+    errors = sim.calibration_errors()
+    assert errors.shape == (12,)
+    assert np.all(np.abs(np.degrees(errors)) <= 3.0)
+    assert np.allclose(errors, sim.calibration_errors())       # fest, damit Vergleiche wiederholbar sind
+    assert np.max(np.abs(np.degrees(errors))) > 1.0

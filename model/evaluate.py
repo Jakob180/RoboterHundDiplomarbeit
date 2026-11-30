@@ -40,11 +40,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from gait import Frame, demo_frames  # noqa: E402
 from imu import ComplementaryFilter  # noqa: E402
 import config  # noqa: E402
-from kinematics import LEGS  # noqa: E402
 from nova_env import NovaEnv  # noqa: E402
 from policy import FOOT_SCALE, N_ACTIONS, OnnxNetwork, check_settings  # noqa: E402
 from randomization import Push, Randomization, apply, sample  # noqa: E402
-from sim import CONTROL_HZ, NovaSim, ServoParams  # noqa: E402
+from sim import CONTROL_HZ, NovaSim, ServoParams, calibration_errors  # noqa: E402
 
 
 class EpisodeResult(NamedTuple):
@@ -127,8 +126,7 @@ def summarize(results: list[EpisodeResult]) -> dict[str, float | int | None]:
 
 def _calibration_errors() -> np.ndarray:
     """Dieselben zufälligen ±3° wie bei der Messung im Plan (Zufallszahl 1, je Bein 3 Werte)."""
-    rng = np.random.default_rng(1)
-    return np.radians(np.concatenate([rng.uniform(-3.0, 3.0, 3) for _ in LEGS]))
+    return calibration_errors()
 
 
 PUSH_TIME = 12.0  # s, mitten im Trab mit voller Geschwindigkeit

@@ -118,10 +118,12 @@ class DryHardware:
 class SimHardware:
     """Software-in-the-Loop: MuJoCo statt Servos und Lagesensor (nur PC). send() rechnet einen Takt Physik."""
 
-    def __init__(self, start: Pose = STAND, view: bool = False) -> None:
+    def __init__(self, start: Pose = STAND, view: bool = False, errors: str | None = None) -> None:
         from sim import NovaSim  # erst hier: MuJoCo gibt es am Pi nicht
 
         self.sim = NovaSim(self_collision=True)
+        if errors is not None:  # Fehler wie bei einem echten Hund (siehe ERRORS)
+            self.sim.params = _servo_errors(errors)
         angles = body_ik(start.feet, start.body)
         self.sim.reset(angles, start.body.height)
         for _ in range(SETTLE):  # erst aufsetzen lassen: Der erste Messwert direkt nach dem Start ist verfälscht
@@ -160,6 +162,27 @@ class SimHardware:
 
     def relax(self) -> None:
         self.relaxed = True
+
+
+ERRORS = {
+    "kalibrierung": "Kalibrierfehler bis ±3° je Gelenk",
+    "spiel": "2° Spiel in allen Getrieben",
+    "beides": "Kalibrierfehler bis ±3° je Gelenk und 2° Spiel in allen Getrieben",
+}
+
+
+def _servo_errors(kind: str):
+    """Servo-Werte der Simulation mit den Fehlern eines echten Hundes (wie in den Szenarien von evaluate.py)."""
+    from sim import ServoParams, calibration_errors
+
+    if kind not in ERRORS:
+        raise ValueError(f"Unbekannte Fehler {kind!r}, möglich: {', '.join(ERRORS)}")
+    params = ServoParams()
+    if kind in ("kalibrierung", "beides"):
+        params.offsets = calibration_errors()
+    if kind in ("spiel", "beides"):
+        params.deadband = math.radians(2.0)
+    return params
 
 
 # ---------------------------------------------------------------------------
@@ -424,6 +447,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--seconds", type=float, help="so lange laufen (Standard 10 s, mit --pad 1 h)")
     parser.add_argument("--pad", action="store_true", help="mit dem Gamecontroller steuern (gamepad.py)")
     parser.add_argument("--view", action="store_true", help="Simulation im Fenster zeigen (nur mit NOVA_SIM=1)")
+    parser.add_argument("--fehler", nargs="?", const="beides", choices=sorted(ERRORS),
+                        help="Simulation mit Fehlern eines echten Hundes (Standard: beides), nur mit NOVA_SIM=1")
     parser.add_argument("--log", help="Protokoll als CSV, z. B. logs/lauf1.csv")
     parser.add_argument("--hardware", action="store_true", help="echte Servos bewegen (nur am Pi)")
     parser.add_argument("--dry", action="store_true",
@@ -439,6 +464,9 @@ def main(argv=None) -> int:
         print("Achtung: Das bewegt die echten Servos. Erst mit --hardware, und nur wenn jemand am Not-Aus steht.\n"
               "Zum Testen am PC: NOVA_SIM=1 setzen (Simulation).")
         return 2
+    if args.fehler and not SIM_MODE:
+        print("--fehler gibt es nur in der Simulation (NOVA_SIM=1).")
+        return 2
     seconds = args.seconds if args.seconds is not None else (3600.0 if args.pad else 10.0)
     network = None
     if args.policy:
@@ -447,7 +475,9 @@ def main(argv=None) -> int:
         except RuntimeError as error:
             print(error)
             return 2
-    hardware = SimHardware(start=LIE, view=args.view) if SIM_MODE else PiHardware()
+    hardware = SimHardware(start=LIE, view=args.view, errors=args.fehler) if SIM_MODE else PiHardware()
+    if args.fehler:
+        print(f"Simulierter Hund mit Fehlern: {ERRORS[args.fehler]}. Ohne Netz zieht er zur Seite.")
     pad = None
     if args.pad:  # nach dem Simulationsfenster, damit das Controller-Fenster vorne ist (Windows liefert nur dorthin)
         import gamepad
