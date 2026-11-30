@@ -146,10 +146,13 @@ class SimHardware:
         return self.sim.imu()
 
     def send(self, angles, dt: float) -> None:
+        # Physik immer genau einen Takt weiter, so wie der Trab rechnet. Mit der gemessenen Zeit (nach einem
+        # Hänger z. B. 100 ms) bekämen die Beine Sprünge.
         if not self.relaxed:
-            self.sim.step(angles, dt)
+            self.sim.step(angles, PERIOD)
         if self.viewer is not None and self.viewer.is_running():
-            wait = self._shown + dt - time.perf_counter()
+            # höchstens bis einen Takt nach dem letzten Bild warten, nie länger (sonst schaukeln sich Hänger auf)
+            wait = self._shown + PERIOD - time.perf_counter()
             if wait > 0:
                 time.sleep(wait)  # Aufstehen und Hinlegen auch im Fenster in Echtzeit
             self.viewer.sync()

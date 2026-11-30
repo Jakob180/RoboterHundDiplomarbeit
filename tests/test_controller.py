@@ -345,6 +345,45 @@ def test_trot_walks_in_the_simulation():
     assert torso.x > 0.75 * 150.0 * 5.0 and abs(torso.roll) < 10 and abs(torso.pitch) < 10
 
 
+def test_simulation_keeps_the_physics_in_step_with_the_trot_after_a_hiccup():
+    # Der Trab rechnet immer mit 20 ms pro Takt. Hängt ein Takt (gemessen 100 ms), darf die Physik trotzdem
+    # nur 20 ms weiter, sonst bekommen die Beine Sprünge (am PC: Nova läuft holprig).
+    hw = controller.SimHardware()
+    start = hw.sim.data.time
+    hw.send(policy.joint_dict(policy.STAND_ANGLES), 0.1)
+    assert hw.sim.data.time - start == pytest.approx(controller.PERIOD)
+
+
+class FakeViewer:
+    def __init__(self, clock, hang_at: int, hang: float) -> None:
+        self.clock, self.hang_at, self.hang, self.synced = clock, hang_at, hang, 0
+
+    def is_running(self) -> bool:
+        return True
+
+    def sync(self) -> None:
+        self.synced += 1
+        if self.synced == self.hang_at:
+            self.clock[0] += self.hang              # Fenster hängt beim Zeichnen
+
+
+def test_simulation_window_does_not_pile_up_delays(monkeypatch):
+    # Am PC wurde es mit der Zeit immer langsamer: Nach einem Hänger wartete jeder folgende Takt genauso lang.
+    now = [0.0]
+    waits = []
+    monkeypatch.setattr(controller.time, "perf_counter", lambda: now[0])
+    monkeypatch.setattr(controller.time, "sleep", lambda s: (waits.append(s), now.__setitem__(0, now[0] + s)))
+    hw = controller.SimHardware()
+    hw.viewer = FakeViewer(now, hang_at=2, hang=0.2)
+    angles = policy.joint_dict(policy.STAND_ANGLES)
+    last = now[0]
+    for _ in range(5):                              # wie run(): dt = gemessene Zeit seit dem letzten Takt
+        dt = now[0] - last if now[0] > last else controller.PERIOD
+        last = now[0]
+        hw.send(angles, dt)
+    assert max(waits, default=0.0) <= controller.PERIOD + 1e-9
+
+
 def test_standing_up_from_the_floor_in_the_simulation():
     hw = controller.SimHardware(start=gait.LIE)
     c = controller.Controller(hw)
