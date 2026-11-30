@@ -84,3 +84,51 @@ def test_diagnosis_line_shows_sticks_and_buttons():
     assert "vor +0.50" in line and "drehen -1.00" in line
     assert "k_hoch" in line and "not_aus" in line
     assert "Controller weg" in gamepad.describe(None)
+
+
+class FakePygame:
+    """Nachgebautes pygame-ce mit einem angeschlossenen Controller, merkt sich, ob ein Fenster aufgeht."""
+
+    def __init__(self) -> None:
+        import types
+        self.window = None
+        fake = self
+
+        class Pad:
+            name = "PS4 Controller"
+
+        self.display = types.SimpleNamespace(init=lambda: None, set_caption=lambda title: None,
+                                             set_mode=lambda size: setattr(fake, "window", size))
+        self.joystick = types.SimpleNamespace(init=lambda: None, get_count=lambda: 1)
+        self.controller = types.SimpleNamespace(init=lambda: None, get_count=lambda: 1,
+                                                is_controller=lambda i: True, Controller=lambda i: Pad())
+
+
+def fake_pygame(monkeypatch) -> FakePygame:
+    import sys
+    import types
+    fake = FakePygame()
+    module = types.ModuleType("pygame")
+    module.display, module.joystick = fake.display, fake.joystick
+    sdl2 = types.ModuleType("pygame._sdl2")
+    sdl2.controller = fake.controller
+    monkeypatch.setitem(sys.modules, "pygame", module)
+    monkeypatch.setitem(sys.modules, "pygame._sdl2", sdl2)
+    monkeypatch.setitem(sys.modules, "pygame._sdl2.controller", fake.controller)
+    return fake
+
+
+def test_on_windows_the_reader_opens_a_small_window(monkeypatch):
+    # Unter Windows kamen ohne Fenster keine Werte an (30.11.2026, PC), mit Fenster schon
+    fake = fake_pygame(monkeypatch)
+    monkeypatch.setattr(gamepad.os, "name", "nt")
+    reader = gamepad.PygamePad()
+    assert fake.window is not None
+    assert reader.name == "PS4 Controller"
+
+
+def test_on_linux_the_reader_needs_no_window(monkeypatch):
+    fake = fake_pygame(monkeypatch)
+    monkeypatch.setattr(gamepad.os, "name", "posix")
+    gamepad.PygamePad()
+    assert fake.window is None

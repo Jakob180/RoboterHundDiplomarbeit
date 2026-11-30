@@ -78,7 +78,9 @@ class PygamePad:
     """Liest den ersten angeschlossenen Controller über pygame-ce (SDL). read() -> PadState oder None."""
 
     def __init__(self, index: int | None = None, window: bool = False) -> None:
-        # kein Fenster nötig; Controller auch lesen, wenn ein anderes Fenster (MuJoCo) vorne ist
+        # Windows liefert die Werte nur an Programme mit Fenster (am PC getestet, ohne Fenster kam nur 0 an).
+        # Am Pi geht es ohne. Die Werte kommen auch, wenn ein anderes Fenster (MuJoCo) vorne ist.
+        window = window or os.name == "nt"
         if not window:
             os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
         os.environ.setdefault("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1")
@@ -94,7 +96,7 @@ class PygamePad:
         pygame.display.init()
         if window:
             pygame.display.set_mode((360, 80))
-            pygame.display.set_caption("Nova Controller")
+            pygame.display.set_caption("Nova Controller (offen lassen)")
         sdl_controller.init()
         self._sdl = sdl_controller
         self.index = index
