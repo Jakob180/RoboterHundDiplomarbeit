@@ -741,6 +741,18 @@ Entscheidung: Das letzte Training bekommt Drehbefehle (bisher lenkt das Netz bei
 Neue Messung in `evaluate.py`: Kurve 15 °/s mit 100 mm/s, 10 s (befohlen 148°). Netze v2: Trab 157°, Stufe 1 157°,
 Stufe 2 −4° (lenkt gegen). Training v3 am PC: residual-v3 → full-bc-v3 → full-ppo-v3.
 
+**Training v3 mit Drehen (1.12.2026, PC, fertig 10:02):** Trab / Stufe 1 v2 / Stufe 1 v3 / Stufe 2 v2 (nachgemacht) /
+Stufe 2 v3 nachgemacht / Stufe 2 v3 Feinschliff: geradeaus gedreht 0,3 / −0,1 / −11,6 / −0,4 / −4,4 / +3,7°;
+Kalibrierfehler 94 / 18 / 1,1 / 21 / 3,2 / 38°; Spiel 2° 23 / 7 / 23,5 / 3,7 / 11,7 / 22,5°; randomisiert Strecke
+86 / 94 / 96 / 95 / 96,5 / 99,6 %, Abdrehen 34 / 24 / 30 / 26 / 30 / 23°, Stürze 2 / 2 / 3 / 2 / 2 / 3; Stoßgrenze
+12/13 / 14/12 / 13/13 / 13/12 / 13/13 / 12/15 N; Kurve 15 °/s (befohlen ±148°) Trab +157/−158, Stufe 1 v2 +157/−158,
+Stufe 1 v3 +137/−151, Stufe 2 v2 −4/−2, Stufe 2 v3 nachgemacht +147/−151, Feinschliff +190/−149. Abnahme 2 / 1 / 2 / 2 / 1
+von 4. Stufe 2 lenkt jetzt. Preis: etwas schlechter geradeaus und bei Spiel, dafür Kalibrierfehler deutlich besser.
+Der Feinschliff dreht in der Linkskurve zu weit (wie bei v2 unruhig). Kandidaten: Stufe 1 v2 (lenkt schon über den Trab),
+Stufe 2 v3 nachgemacht. Idee fürs letzte Training: mehr Befehle geradeaus (z. B. die Hälfte).
+Exportiert (1.12.2026): `model/policies/nova_full_v3` (Abweichung ONNX 2,2·10⁻⁷). Pi-Programm gegen die Simulation, k = 1,
+10 s mit 150 mm/s: geradeaus 1,56 m / −5,3°, Drehrate 15 °/s 139° gedreht, mit `--fehler` 1,19 m / −0,7°.
+
 ### 5.5 Erste Versuche am echten Hund (Reihenfolge)
 
 1. Jeder Servo einzeln, Richtung und Nullpunkt prüfen (Kalibrierung).
