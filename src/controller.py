@@ -140,6 +140,12 @@ class SimHardware:
             self.viewer.cam.trackbodyid = self.sim.torso_id
             self.viewer.cam.distance, self.viewer.cam.elevation, self.viewer.cam.azimuth = 0.9, -15, 120
 
+    def close(self) -> None:
+        """Simulationsfenster schließen, bevor das Programm endet (sonst Speicherzugriffsfehler beim Beenden)."""
+        if self.viewer is not None:
+            self.viewer.close()
+            self.viewer = None
+
     @property
     def window_closed(self) -> bool:
         return self.viewer is not None and not self.viewer.is_running()
@@ -369,6 +375,9 @@ class Controller:
         if self._log_file is not None:
             self._log_file.close()
             self._log_file = None
+        close = getattr(self.hardware, "close", None)
+        if close is not None:
+            close()
 
 
 # ---------------------------------------------------------------------------
@@ -528,7 +537,14 @@ def main(argv=None) -> int:
         print(f"Strecke {torso.x:.0f} mm, seitlich {torso.y:+.0f} mm, gedreht {torso.yaw:+.1f}°")
     if args.log:
         print(f"Protokoll: {args.log}")
-    return 0 if state in ("laeuft", "aus") else 1
+    code = 0 if state in ("laeuft", "aus") else 1
+    if SIM_MODE and args.view:
+        # Unter Ubuntu stürzt der Grafiktreiber (libEGL_mesa) beim Aufräumen nach Programmende ab
+        # (Speicherzugriffsfehler), obwohl alles fertig ist. Darum hier sofort beenden.
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(code)
+    return code
 
 
 def dry_run(args) -> int:

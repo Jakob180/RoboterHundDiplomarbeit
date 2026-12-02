@@ -366,6 +366,22 @@ class FakeViewer:
         if self.synced == self.hang_at:
             self.clock[0] += self.hang              # Fenster hängt beim Zeichnen
 
+    def close(self) -> None:
+        self.closed = True
+
+
+def test_closing_the_controller_closes_the_simulation_window():
+    # Am Laptop (Ubuntu) gab es nach jedem Lauf mit --view einen Speicherzugriffsfehler: Das Programm endete,
+    # während das MuJoCo-Fenster noch offen war.
+    hw = controller.SimHardware()
+    viewer = FakeViewer([0.0], hang_at=0, hang=0.0)
+    hw.viewer = viewer
+    c = controller.Controller(hw)
+    c.close()
+    assert getattr(viewer, "closed", False)
+    assert hw.viewer is None
+    c.close()                                       # zweimal schließen schadet nicht
+
 
 def test_simulation_window_does_not_pile_up_delays(monkeypatch):
     # Am PC wurde es mit der Zeit immer langsamer: Nach einem Hänger wartete jeder folgende Takt genauso lang.
@@ -549,3 +565,38 @@ def test_errors_only_in_the_simulation(monkeypatch, capsys):
     monkeypatch.setattr(controller, "SIM_MODE", False)
     assert controller.main(["--fehler", "--hardware"]) == 2
     assert "Simulation" in capsys.readouterr().out
+
+
+class OpenWindow:
+    def is_running(self) -> bool:
+        return True
+
+    def sync(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
+
+
+def test_after_a_run_with_window_the_program_ends_at_once(monkeypatch, capsys):
+    # Ubuntu (Mesa): Beim Aufräumen der Grafik nach Programmende stürzt libEGL_mesa ab (Speicherzugriffsfehler),
+    # obwohl der Lauf fertig ist. Deshalb nach einem Lauf mit Fenster sofort beenden, ohne dieses Aufräumen.
+    exits = []
+    monkeypatch.setattr(controller.os, "_exit", lambda code: exits.append(code))
+
+    class SimWithFakeWindow(controller.SimHardware):
+        def __init__(self, start=gait.STAND, view=False, errors=None) -> None:
+            super().__init__(start=start, view=False, errors=errors)
+            if view:
+                self.viewer = OpenWindow()
+    monkeypatch.setattr(controller, "SimHardware", SimWithFakeWindow)
+    controller.main(["--view", "--speed", "100", "--seconds", "0.5"])
+    assert exits == [0]
+    assert "Strecke" in capsys.readouterr().out          # das Ergebnis steht vorher noch da
+
+
+def test_without_window_the_program_ends_normally(monkeypatch, capsys):
+    exits = []
+    monkeypatch.setattr(controller.os, "_exit", lambda code: exits.append(code))
+    assert controller.main(["--speed", "100", "--seconds", "0.5"]) == 0
+    assert exits == []
