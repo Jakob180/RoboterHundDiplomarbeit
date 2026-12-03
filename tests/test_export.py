@@ -52,3 +52,11 @@ def test_export_without_settings_from_training_is_refused(tmp_path):
     PPO("MlpPolicy", env, device="cpu", policy_kwargs=dict(net_arch=[8])).save(tmp_path / "x.zip")
     with pytest.raises(FileNotFoundError, match="settings.json"):
         export_onnx.export(tmp_path / "x.zip", tmp_path / "x.onnx")
+
+
+def test_default_name_is_the_next_free_version(tmp_path):
+    assert export_onnx.next_name("full", tmp_path) == "nova_full_v1"
+    for name in ["nova_full_v2.onnx", "nova_full_v3.onnx", "nova_residual_v7.onnx", "nova_full_vtest.onnx"]:
+        (tmp_path / name).write_bytes(b"")
+    assert export_onnx.next_name("full", tmp_path) == "nova_full_v4"
+    assert export_onnx.next_name("residual", tmp_path) == "nova_residual_v8"

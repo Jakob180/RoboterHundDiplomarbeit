@@ -6,7 +6,9 @@ Eingängen die 12 Ausgaben rechnet (ohne Zufall). Daneben kommt eine .json
 mit den Einstellungen aus dem Training (settings.json aus dem Trainingsordner).
 Der Pi prüft beim Laden, dass sie zu seiner policy.py passen.
 
-    python model/export_onnx.py checkpoints/<lauf>/final.zip --name nova_residual_v1
+    python model/export_onnx.py checkpoints/<lauf>/final.zip --name nova_residual_v3
+
+Ohne --name nimmt es die nächste freie Nummer (liegt nova_full_v3 schon da: nova_full_v4).
 
 Danach vergleicht das Skript für 1.000 zufällige Eingänge, ob ONNX dasselbe
 rechnet wie das Original (Abweichung unter 1e-5). Dafür braucht es onnxruntime;
@@ -31,6 +33,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from policy import OBS_CLIP  # noqa: E402
 
 POLICIES = Path(__file__).resolve().parent / "policies"
+
+
+def next_name(mode: str, folder: Path = POLICIES) -> str:
+    """Nächster freier Name nova_<modus>_vN in folder (eine Nummer höher als das neueste Netz)."""
+    prefix = f"nova_{mode}_v"
+    numbers = [int(f.stem[len(prefix):]) for f in folder.glob(f"{prefix}*.onnx") if f.stem[len(prefix):].isdigit()]
+    return f"{prefix}{max(numbers, default=0) + 1}"
 
 
 class _Actor(torch.nn.Module):
@@ -90,11 +99,11 @@ def check(zip_path, onnx_path, n: int = 1000) -> float:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Trainiertes Modell als ONNX für den Pi speichern")
     parser.add_argument("model", help="z. B. checkpoints/<lauf>/final.zip")
-    parser.add_argument("--name", help="Dateiname ohne Endung, Standard: nova_<modus>_v1")
+    parser.add_argument("--name", help="Dateiname ohne Endung, Standard: nächste freie Nummer nova_<modus>_vN")
     args = parser.parse_args()
 
     zip_path = Path(args.model)
-    name = args.name or f"nova_{_settings_of(zip_path)['mode']}_v1"
+    name = args.name or next_name(_settings_of(zip_path)["mode"])
     onnx_path = export(zip_path, POLICIES / f"{name}.onnx")
     print(f"Gespeichert: {onnx_path} (+ .json)")
     try:

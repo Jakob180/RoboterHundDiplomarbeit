@@ -149,7 +149,7 @@ SCENARIOS: dict[str, Randomization] = {
     "Seitenstoß 15 N / 0,2 s": Randomization(pushes=_side_push(15.0)),
     "Seitenstoß 20 N / 0,2 s": Randomization(pushes=_side_push(20.0)),
     "Servo 2,0 N·m (Akku leer)": Randomization(servo=ServoParams(stall_torque=2.0)),
-    "Rumpf +20 % (2,9 kg)": Randomization(torso_mass=1.2),
+    "Rumpf +20 % (2,4 kg)": Randomization(torso_mass=1.2),
 }
 
 
