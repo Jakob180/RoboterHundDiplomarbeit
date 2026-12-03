@@ -157,8 +157,10 @@ def _create_backend():
     from adafruit_servokit import ServoKit
 
     kit = ServoKit(channels=16)
-    for joint in JOINTS.values():
-        kit.servo[joint.channel].set_pulse_width_range(MIN_PULSE_US, MAX_PULSE_US)
+    # Alle 16 Kanäle, nicht nur die 12 Gelenke: set_raw() (Kalibrierung, servo_test.py) darf jeden Kanal nehmen,
+    # sonst gälte dort der Bereich von ServoKit (750 bis 2250 µs) und die Grad stimmten nicht.
+    for channel in range(16):
+        kit.servo[channel].set_pulse_width_range(MIN_PULSE_US, MAX_PULSE_US)
     return kit.servo
 
 

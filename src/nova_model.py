@@ -54,6 +54,10 @@ SERVO_KP = 30.0                   # N·m/rad, wie fest der Servo seine Position 
 SERVO_KD = SERVO_TORQUE / SERVO_SPEED  # N·m·s/rad
 SERVO_DEADBAND = math.radians(0.27)    # rad, Totzone 3 µs von 2000 µs für 180°
 SERVO_DEAD_TIME = 0.020                # s vom Befehl bis zur Reaktion. PLATZHALTER, messen
+# Gelenke: armature = Trägheit von Motor und Getriebe (am Gelenk gerechnet), damping klein, weil die
+# Bremswirkung des Motors im Servo-Modell steckt (SERVO_KD). model/sysid.py rechnet mit denselben Werten.
+JOINT_ARMATURE = 0.005                 # kg·m². PLATZHALTER, mit src/servo_test.py + model/sysid.py messen
+JOINT_DAMPING = 0.01                   # N·m·s/rad
 
 # Boden: Laminat ungefähr. In der Randomisierung 0,4 bis 1,2.
 FLOOR_FRICTION = 0.8
@@ -124,7 +128,7 @@ def build_mjcf(self_collision: bool = False) -> str:
     <default class="robot">
       <!-- armature: Trägheit von Motor und Getriebe. damping klein, die Bremswirkung
            des Motors steckt im Servo-Modell (SERVO_KD) -->
-      <joint damping="0.01" armature="0.005"/>
+      <joint damping="{JOINT_DAMPING}" armature="{JOINT_ARMATURE}"/>
       <geom contype="1" conaffinity="{1 if self_collision else 0}" rgba=".25 .45 .85 1"/>
       <default class="foot">
         <geom rgba=".15 .15 .15 1"/>

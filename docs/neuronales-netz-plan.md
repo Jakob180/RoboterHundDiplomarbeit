@@ -606,6 +606,18 @@ alles bei 7,4 V und einmal bei 8,4 V.
 | Verzögerung | LED gleichzeitig mit dem Befehl einschalten, filmen, Bilder bis zur ersten Bewegung zählen | Totzeit |
 | Spiel | Horn mit Laserpointer, von Hand hin und her drücken, Ausschlag an der Wand messen | Spiel in ° |
 | PWM-Frequenz | 50, 100, 200 Hz am PCA9685 probieren, ob der Servo sauber folgt | kleinere Stufen und Verzögerung? |
+
+**Stand 2.12.2026:** Tempo, Verzögerung, Kp und Trägheit misst `src/servo_test.py` mit dem GY-521 auf dem
+Servohorn (ca. 1.000 Werte pro Sekunde statt Zeitlupe und LED), `model/sysid.py --anpassen` rechnet daraus
+die Werte fürs Servo-Modell. Mit einem Gewicht am Horn kommt auch das Blockiermoment heraus. I2C-Zeit je Takt
+bei 100 kHz: 8,8 ms von 20 ms (`servo_test.py zeit`).
+Zwei Messungen (2.12.2026, ohne Last, Akku ca. 8,3 V, 38 auswertbare Sprünge): Totzeit 18 bis 20 ms, Höchsttempo
+nur ca. 250 bis 260 °/s statt 443 bis 462 °/s laut Datenblatt, kein Überschwingen (fährt sanft ans Ziel), 1° befohlen
+= 0,92 bis 0,95° gedreht. Angepasstes Servo-Modell: Kp 10,7 N·m/rad (bisher 30), Trägheit 0,0157 kg·m² (bisher
+0,005), Tempo 236 °/s. Mit diesen Werten kommt der klassische Trab in der Simulation kaum voran (6 % statt 92 % der
+Strecke), vor allem wegen des kleinen Kp. Nächster Schritt: Steifigkeit unter Last messen (Gewicht am Hebel), dann
+Gang (Takt, Schritthöhe) und Simulation anpassen und neu trainieren. Bei großen Sprüngen störte der Servostrom den
+I2C-Bus (siehe CLAUDE.md), für den Hund Kabelführung und Timeout beachten.
 | Sprungantwort | Test-Servo mit Draht am Potentiometer + ADS1115, Winkel über der Zeit | Regler-Steifigkeit, Dämpfung |
 | Strom | Strommessgerät bzw. INA226 bei Last | Akku, Kabel, Spannungseinbruch |
 | Massen, Schwerpunkt | jedes Teil wiegen, Rumpf mit Akku auf einer Kante ausbalancieren | Massen im Modell |
