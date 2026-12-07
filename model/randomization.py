@@ -32,16 +32,17 @@ from nova_model import FLOOR_FRICTION, SERVO_KD, SERVO_KP
 from servos import JOINT_ORDER
 from sim import NovaSim, ServoParams
 
-# Bereiche aus dem Plan (Tabelle 5.2). Startwerte, später an Messungen anpassen.
+# Bereiche aus dem Plan (Tabelle 5.2). Servo-Werte seit 7.12.2026 um die Messungen am Tisch herum.
 TORSO_MASS = (0.8, 1.2)          # Faktor auf die Rumpfmasse
 TORSO_COM = 20.0                 # mm, Schwerpunkt verschoben um bis zu ± in x und y
 LEG_MASS = (0.85, 1.15)          # Faktor auf die Beinmassen
 FLOOR = (0.4, 1.2)               # Reibwert Boden
 FLOOR_SOLREF = (0.01, 0.04)      # s, Weichheit des Fußkontakts (MuJoCo solref)
 STALL_TORQUE = (2.0, 2.7)        # N·m
-MAX_SPEED = (380.0, 460.0)       # °/s
-GAIN = (0.7, 1.3)                # Faktor auf Kp und Kd
-DEAD_TIME = (5, 40)              # ms, in 2-ms-Schritten
+MAX_SPEED = (220.0, 280.0)       # °/s (gemessen 250 bis 260 ohne Last)
+GAIN = (0.75, 1.35)              # Faktor auf Kp und Kd (Kp 6 bis 10,8; gemessen 6,1 bis 10,7)
+DEAD_TIME = (6, 36)              # ms, in 2-ms-Schritten (gemessen je Sprung 5 bis 28, im Hund bis 7 ms I2C dazu)
+ARMATURE = (0.75, 1.3)           # Faktor auf die Trägheit von Motor und Getriebe
 CALIBRATION = 3.0                # ± Grad je Gelenk
 DEADBAND = (0.0, 2.0)            # Grad je Gelenk (Spiel im Getriebe)
 PERIOD_JITTER = 0.002            # ± s am Steuertakt von 20 ms
@@ -103,6 +104,7 @@ class Randomization:
     floor_friction: float = FLOOR_FRICTION
     floor_solref: float = NOMINAL_SOLREF
     servo: ServoParams = field(default_factory=ServoParams)
+    armature: float = 1.0            # Faktor auf JOINT_ARMATURE
     period_jitter: float = 0.0
     pushes: list[Push] = field(default_factory=list)
     seed: int = 0  # für das Zittern des Steuertakts während des Durchlaufs
@@ -137,6 +139,7 @@ def sample(
         floor_friction=u(*FLOOR),
         floor_solref=u(*FLOOR_SOLREF),
         servo=servo,
+        armature=u(*ARMATURE),
         period_jitter=PERIOD_JITTER,
         seed=int(rng.integers(2**31)),
     )
@@ -230,5 +233,7 @@ def apply(sim: NovaSim, r: Randomization) -> None:
     floor = m.geom("floor").id
     m.geom_friction[floor, 0] = r.floor_friction
     m.geom_solref[floor] = (r.floor_solref, 1.0)
+    for name in JOINT_ORDER:
+        m.dof_armature[m.joint(name).dofadr[0]] *= r.armature
     mujoco.mj_setConst(m, sim.data)  # abgeleitete Größen (z. B. Gesamtmassen) neu rechnen
     sim.params = r.servo

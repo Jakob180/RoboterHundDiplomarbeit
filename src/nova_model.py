@@ -38,6 +38,7 @@ POWERBANK_MASS = 0.22  # Powerbank für den Pi. PLATZHALTER, wiegen
 HIP_MASS = 0.085       # Hüftstück 15 g mit Hüftservo 67 g (dreht mit der Schulter)
 UPPER_MASS = 0.055     # Oberschenkel 29 g + Deckel 19 g + Lager und Schrauben
 LOWER_MASS = 0.095     # Unterschenkel 22 g mit Knieservo 67 g (sitzt im Unterschenkel) und Fuß
+TOTAL_MASS = FRAME_MASS + BATTERY_MASS + POWERBANK_MASS + len(LEGS) * (HIP_MASS + UPPER_MASS + LOWER_MASS)
 
 # Lage im Rumpf in mm (x vorne, y links, z oben, ab der Rumpfmitte). PLATZHALTER
 BATTERY_POS = (-20.0, 0.0, -12.0)    # unten, etwas hinten
@@ -45,18 +46,20 @@ POWERBANK_POS = (40.0, 0.0, 12.0)    # oben, etwas vorne
 IMU_POS = (0.0, 0.0, 20.0)           # GY-521 in der Mitte auf dem Rahmen
 RANGE_POS = (BODY_LENGTH / 2 + 20, 0.0, 0.0)  # vorne an der Nase, schaut nach vorne
 
-# Servos: Miuzei 25 kg laut Datenblatt, umgerechnet auf 7,4 V (2S-LiPo, halb voll)
-SERVO_TORQUE = 2.59               # N·m, Blockiermoment (4,8 V: 2,30, 8,4 V: 2,70)
-SERVO_SPEED = math.radians(443)   # rad/s ohne Last (4,8 V: 400 °/s, 8,4 V: 462 °/s)
-SERVO_KP = 30.0                   # N·m/rad, wie fest der Servo seine Position hält. PLATZHALTER
+# Servos: Miuzei MS62 (25 kg). Blockiermoment aus dem Datenblatt (umgerechnet auf 7,4 V), Tempo, Steifigkeit,
+# Totzeit und Trägheit am Tisch gemessen (2. und 7.12.2026, src/servo_test.py + model/sysid.py, CLAUDE.md).
+SERVO_TORQUE = 2.59               # N·m, Blockiermoment laut Datenblatt (4,8 V: 2,30, 8,4 V: 2,70), nicht gemessen
+DATASHEET_SPEED = math.radians(443)  # rad/s ohne Last laut Datenblatt (7,4 V), nur zum Vergleich
+SERVO_SPEED = math.radians(250)   # rad/s ohne Last, gemessen bei ca. 8,3 V (Datenblatt 443 °/s)
+SERVO_KP = 8.0                    # N·m/rad, gemessen: unter Last 6,1 bis 7,2, aus Sprüngen 8,5 bis 10,7 (bisher 30)
 # Bremswirkung des Motors: Bei voller Drehzahl frisst sie das ganze Moment auf.
 # Damit folgt die Kennlinie (Moment fällt mit der Drehzahl) direkt aus dem Regler.
 SERVO_KD = SERVO_TORQUE / SERVO_SPEED  # N·m·s/rad
 SERVO_DEADBAND = math.radians(0.27)    # rad, Totzone 3 µs von 2000 µs für 180°
-SERVO_DEAD_TIME = 0.020                # s vom Befehl bis zur Reaktion. PLATZHALTER, messen
+SERVO_DEAD_TIME = 0.018                # s vom Befehl bis zur Reaktion, gemessen 18 bis 20 ms (je Sprung 5 bis 28 ms)
 # Gelenke: armature = Trägheit von Motor und Getriebe (am Gelenk gerechnet), damping klein, weil die
 # Bremswirkung des Motors im Servo-Modell steckt (SERVO_KD). model/sysid.py rechnet mit denselben Werten.
-JOINT_ARMATURE = 0.005                 # kg·m². PLATZHALTER, mit src/servo_test.py + model/sysid.py messen
+JOINT_ARMATURE = 0.0155                # kg·m², gemessen (model/sysid.py --anpassen, bisher 0,005)
 JOINT_DAMPING = 0.01                   # N·m·s/rad
 
 # Boden: Laminat ungefähr. In der Randomisierung 0,4 bis 1,2.

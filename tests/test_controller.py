@@ -8,10 +8,11 @@ import numpy as np
 import pytest
 
 import controller
+import servo_comp
 import gait
 import policy
 from imu import G
-from kinematics import body_ik
+from kinematics import LEGS, body_ik
 
 ROOT = Path(__file__).resolve().parent.parent
 POLICIES = ROOT / "model" / "policies"
@@ -55,7 +56,7 @@ def tilted(degrees: float):
 
 def test_without_network_the_controller_trots():
     hw = FakeHardware()
-    c = controller.Controller(hw)
+    c = controller.Controller(hw, compensation=False)
     c.set_command(150.0, 0.0)
     for _ in range(60):
         c.step()
@@ -65,7 +66,7 @@ def test_without_network_the_controller_trots():
 def test_k_zero_means_the_network_has_no_say():
     for mode in (policy.ResidualMode(), policy.FullMode()):
         hw = FakeHardware()
-        c = controller.Controller(hw, network=lambda obs: np.ones(12), mode=mode, k=0.0)
+        c = controller.Controller(hw, network=lambda obs: np.ones(12), mode=mode, k=0.0, compensation=False)
         c.set_command(150.0, 0.0)
         for _ in range(60):
             c.step()
@@ -84,7 +85,7 @@ def test_k_one_lets_the_network_steer():
 def test_stage_2_blends_from_the_trot_into_the_network():
     def run(k):
         hw = FakeHardware()
-        c = controller.Controller(hw, network=lambda obs: np.full(12, 0.5), mode=policy.FullMode(), k=k)
+        c = controller.Controller(hw, network=lambda obs: np.full(12, 0.5), mode=policy.FullMode(), k=k, compensation=False)
         c.set_command(150.0, 0.0)
         for _ in range(60):
             c.step()
@@ -106,7 +107,7 @@ def test_k_is_limited_to_zero_to_one():
 
 def test_invalid_network_output_falls_back_to_the_trot():
     hw = FakeHardware()
-    c = controller.Controller(hw, network=lambda obs: np.full(12, np.nan), mode=policy.FullMode(), k=1.0)
+    c = controller.Controller(hw, network=lambda obs: np.full(12, np.nan), mode=policy.FullMode(), k=1.0, compensation=False)
     c.set_command(150.0, 0.0)
     cycle = c.step()
     assert "netz_ungueltig" in cycle.flags and cycle.k == 0.0
@@ -152,7 +153,7 @@ def test_late_loop_runs_this_cycle_without_network():
 
 def test_standing_up_starts_exactly_in_the_lying_pose_and_ends_standing():
     hw = FakeHardware()
-    c = controller.Controller(hw)
+    c = controller.Controller(hw, compensation=False)
     c.hold(gait.LIE, 0.1)
     c.stand_up(1.0)
     lie = policy.joint_array(body_ik(gait.LIE.feet, gait.LIE.body))
@@ -164,7 +165,7 @@ def test_standing_up_starts_exactly_in_the_lying_pose_and_ends_standing():
 
 def test_lying_down_ends_relaxed():
     hw = FakeHardware()
-    c = controller.Controller(hw)
+    c = controller.Controller(hw, compensation=False)
     c.set_command(150.0, 0.0)
     for _ in range(30):
         c.step()
@@ -600,3 +601,32 @@ def test_without_window_the_program_ends_normally(monkeypatch, capsys):
     monkeypatch.setattr(controller.os, "_exit", lambda code: exits.append(code))
     assert controller.main(["--speed", "100", "--seconds", "0.5"]) == 0
     assert exits == []
+
+
+def test_with_compensation_the_servos_get_more_than_the_wanted_angles():
+    """Ausgleich (servo_comp.py): Die Servos bekommen Sollwinkel + Durchhängen (+ Vorsteuerung), gemerkt wird der Sollwinkel."""
+    hw = FakeHardware()
+    c = controller.Controller(hw)
+    stand = policy.joint_array(body_ik(gait.STAND.feet, gait.STAND.body))
+    assert c.hold(gait.STAND, 0.1)
+    sent = hw.sent[-1]
+    assert np.max(np.abs(sent - stand)) > 1.0                    # bei Kp 8 hängen Schulter und Knie spürbar durch
+    assert sent == pytest.approx(stand + servo_comp.ServoCompensation().sag(stand, LEGS))
+    assert c._last == pytest.approx(stand)
+
+
+def test_controller_takes_the_compensation_of_the_network_and_warns_for_old_ones(capsys):
+    class Net:
+        def __init__(self, settings):
+            self.settings = settings
+
+        def __call__(self, obs):
+            return np.zeros(12)
+
+    new = policy.settings(policy.ResidualMode())
+    new["servo_comp"] = servo_comp.settings(servo_comp.ServoCompensation(lead=0.05))
+    c = controller.Controller(FakeHardware(), network=Net(new))
+    assert c.compensation.lead == 0.05
+    assert "Achtung" not in capsys.readouterr().out
+    controller.Controller(FakeHardware(), network=Net(policy.settings(policy.ResidualMode())))
+    assert "vor dem 7.12.2026" in capsys.readouterr().out

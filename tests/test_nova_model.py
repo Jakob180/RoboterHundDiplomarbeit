@@ -55,9 +55,13 @@ def test_torso_centre_of_mass_follows_battery_and_powerbank():
     assert torso.ipos * 1000 == pytest.approx(centre, abs=1e-3)
 
 
-def test_servo_data_lies_between_the_datasheet_values_for_4_8_and_8_4_volt():
-    assert 2.30 < nova_model.SERVO_TORQUE < 2.70
-    assert 400 < math.degrees(nova_model.SERVO_SPEED) < 462
+def test_servo_data_is_the_datasheet_torque_and_the_measured_speed_stiffness_and_delay():
+    assert 2.30 < nova_model.SERVO_TORQUE < 2.70                       # Datenblatt 4,8 bis 8,4 V
+    assert 400 < math.degrees(nova_model.DATASHEET_SPEED) < 462
+    assert 230 < math.degrees(nova_model.SERVO_SPEED) < 270            # gemessen 250 bis 260 °/s (2.12.2026)
+    assert 6.0 < nova_model.SERVO_KP < 11.0                            # gemessen 6,1 bis 10,7 (2. und 7.12.2026)
+    assert 0.015 < nova_model.SERVO_DEAD_TIME < 0.021
+    assert nova_model.TOTAL_MASS == pytest.approx(2.125)
 
 
 def test_floor_friction_decides_the_grip_of_the_feet():

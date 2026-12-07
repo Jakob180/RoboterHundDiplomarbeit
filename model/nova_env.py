@@ -38,7 +38,8 @@ from gait import STAND  # noqa: E402
 from imu import ComplementaryFilter  # noqa: E402
 from kinematics import LEGS  # noqa: E402
 from nova_model import FOOT_RADIUS  # noqa: E402
-from policy import FOOT_SCALE, N_ACTIONS, OBS_CLIP, STAND_ANGLES, FullMode, ResidualMode, joint_dict  # noqa: E402
+from policy import FOOT_SCALE, N_ACTIONS, OBS_CLIP, STAND_ANGLES, FullMode, ResidualMode, joint_array, joint_dict  # noqa: E402
+from servo_comp import ALL_FEET, ServoCompensation  # noqa: E402
 from randomization import (  # noqa: E402
     PUSH_FORCE, PushStyle, Randomization, apply, imu_reading, sample, sample_pushes,
 )
@@ -66,6 +67,7 @@ class NovaEnv(gym.Env):
         foot_scale=FOOT_SCALE,
         push_style: PushStyle | None = None,
         self_collision: bool | None = None,
+        compensation: bool = True,
     ) -> None:
         if mode not in config.REWARD:
             raise ValueError(f"mode muss 'residual' oder 'full' sein, nicht {mode!r}")
@@ -83,6 +85,8 @@ class NovaEnv(gym.Env):
         self.observation_space = spaces.Box(-OBS_CLIP, OBS_CLIP, (self.policy.n_obs,), np.float32)
         self.action_space = spaces.Box(-1.0, 1.0, (N_ACTIONS,), np.float32)
         self.sim: NovaSim | None = None
+        # Ausgleich für die echten Servos (Durchhängen, Vorsteuerung), wie später am Pi (servo_comp.py)
+        self.compensation = ServoCompensation() if compensation else None
 
     # -----------------------------------------------------------------------
     # Gymnasium
@@ -112,6 +116,8 @@ class NovaEnv(gym.Env):
         self._feet = np.array([self.sim.model.geom(f"{leg}_foot").id for leg in LEGS])
         self._pushes = sorted(self.randomization.pushes)
         self.policy.reset()
+        if self.compensation is not None:
+            self.compensation.reset()
         self.filter = ComplementaryFilter()
         self._gyro = (0.0, 0.0, 0.0)  # zuletzt gemessene Drehrate (rad/s)
         for _ in range(round(config.WARMUP_SECONDS * CONTROL_HZ)):
@@ -130,7 +136,7 @@ class NovaEnv(gym.Env):
         previous = self.policy.last_action.copy()
         angles = self.policy.act(action, DT)
         start = self.sim.data.qpos[:3].copy()
-        dt = self._advance(angles)
+        dt = self._advance(angles, self.policy.stance())
         self.steps += 1
 
         terms, fallen = self._rate(self.policy.last_action, previous, start, dt)
@@ -162,9 +168,14 @@ class NovaEnv(gym.Env):
     # Innenleben
     # -----------------------------------------------------------------------
 
-    def _advance(self, angles) -> float:
-        """20 ms (± Zittern des Steuertakts) Physik, dann Lagesensor lesen. Gibt die echte Dauer zurück."""
+    def _advance(self, angles, stance=ALL_FEET) -> float:
+        """20 ms (± Zittern des Steuertakts) Physik, dann Lagesensor lesen. Gibt die echte Dauer zurück.
+
+        angles: gewünschte Gelenkwinkel; an die Servos geht der Befehl mit Ausgleich (stance = Standbeine).
+        """
         sim, r = self.sim, self.randomization
+        if self.compensation is not None:
+            angles = joint_dict(self.compensation(joint_array(angles), stance, DT))
         while self._pushes and self._pushes[0].time <= sim.data.time + 1e-9:
             push = self._pushes.pop(0)
             sim.push(push.force, push.duration)

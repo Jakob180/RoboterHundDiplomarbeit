@@ -6,120 +6,120 @@
   "Szenarien": {
     "Standard": {
       "fallen_at": null,
-      "distance": 0.9201,
-      "drift": -10.8526,
-      "yaw": -1.3002,
-      "max_tilt": 2.0331,
-      "peak_torque": 0.5133,
-      "imu_error": 1.8975
+      "distance": 1.0111,
+      "drift": -21.5772,
+      "yaw": 0.9043,
+      "max_tilt": 3.8427,
+      "peak_torque": 1.0,
+      "imu_error": 3.3133
     },
     "Totzeit 40 ms": {
       "fallen_at": null,
-      "distance": 0.9201,
-      "drift": -10.8528,
-      "yaw": -1.2998,
-      "max_tilt": 2.2378,
-      "peak_torque": 0.5133,
-      "imu_error": 1.8975
+      "distance": 1.0111,
+      "drift": -21.577,
+      "yaw": 0.9037,
+      "max_tilt": 3.807,
+      "peak_torque": 0.8985,
+      "imu_error": 3.5516
     },
     "Reibung 0,4": {
       "fallen_at": null,
-      "distance": 0.9367,
-      "drift": 3.6147,
-      "yaw": 0.1704,
-      "max_tilt": 2.0043,
-      "peak_torque": 0.5143,
-      "imu_error": 1.6558
+      "distance": 0.9699,
+      "drift": -154.5511,
+      "yaw": -7.5638,
+      "max_tilt": 4.6589,
+      "peak_torque": 1.0,
+      "imu_error": 3.4314
     },
     "Reibung 0,3": {
       "fallen_at": null,
-      "distance": 0.9581,
-      "drift": 7.5186,
-      "yaw": 0.9311,
-      "max_tilt": 1.972,
-      "peak_torque": 0.5172,
-      "imu_error": 1.4018
+      "distance": 0.9651,
+      "drift": -116.1276,
+      "yaw": -3.9556,
+      "max_tilt": 4.5669,
+      "peak_torque": 1.0,
+      "imu_error": 2.8476
     },
     "Reibung 0,15": {
       "fallen_at": null,
-      "distance": 0.9919,
-      "drift": 18.2784,
-      "yaw": 1.7992,
-      "max_tilt": 1.9076,
-      "peak_torque": 0.5168,
-      "imu_error": 1.4481
+      "distance": 0.9066,
+      "drift": -84.071,
+      "yaw": -0.3791,
+      "max_tilt": 4.7095,
+      "peak_torque": 1.0,
+      "imu_error": 2.7107
     },
     "Kalibrierfehler ±3°": {
       "fallen_at": null,
-      "distance": 0.5502,
-      "drift": 433.0165,
-      "yaw": 58.3008,
-      "max_tilt": 5.5307,
-      "peak_torque": 0.6646,
-      "imu_error": 4.5888
+      "distance": 0.878,
+      "drift": 129.4041,
+      "yaw": 19.9911,
+      "max_tilt": 6.0778,
+      "peak_torque": 1.0,
+      "imu_error": 3.1856
     },
     "Spiel 2° an allen Gelenken": {
       "fallen_at": null,
-      "distance": 0.6124,
-      "drift": -41.1974,
-      "yaw": -10.6871,
-      "max_tilt": 3.3407,
-      "peak_torque": 0.5752,
-      "imu_error": 2.6057
+      "distance": 0.5696,
+      "drift": -30.6275,
+      "yaw": -1.9652,
+      "max_tilt": 4.6111,
+      "peak_torque": 1.0,
+      "imu_error": 4.758
     },
     "Seitenstoß 5 N / 0,2 s": {
       "fallen_at": null,
-      "distance": 0.8844,
-      "drift": 27.4122,
-      "yaw": 2.8261,
-      "max_tilt": 5.5204,
-      "peak_torque": 0.9283,
-      "imu_error": 1.8975
+      "distance": 0.9824,
+      "drift": 32.8917,
+      "yaw": 6.5187,
+      "max_tilt": 10.9819,
+      "peak_torque": 1.0,
+      "imu_error": 5.8548
     },
     "Seitenstoß 10 N / 0,2 s": {
-      "fallen_at": null,
-      "distance": 0.8564,
-      "drift": -3.5627,
-      "yaw": -2.8907,
-      "max_tilt": 9.1204,
-      "peak_torque": 1.0,
-      "imu_error": 3.2612
-    },
-    "Seitenstoß 15 N / 0,2 s": {
-      "fallen_at": 12.36,
+      "fallen_at": 12.62,
       "distance": null,
       "drift": null,
       "yaw": null,
-      "max_tilt": 47.2477,
-      "peak_torque": 0.7637,
-      "imu_error": 1.8975
+      "max_tilt": 47.9146,
+      "peak_torque": 1.0,
+      "imu_error": 3.8659
+    },
+    "Seitenstoß 15 N / 0,2 s": {
+      "fallen_at": 12.3,
+      "distance": null,
+      "drift": null,
+      "yaw": null,
+      "max_tilt": 46.6712,
+      "peak_torque": 1.0,
+      "imu_error": 4.7916
     },
     "Seitenstoß 20 N / 0,2 s": {
       "fallen_at": 12.24,
       "distance": null,
       "drift": null,
       "yaw": null,
-      "max_tilt": 47.0886,
-      "peak_torque": 0.5161,
-      "imu_error": 4.2611
+      "max_tilt": 47.7119,
+      "peak_torque": 1.0,
+      "imu_error": 4.6449
     },
     "Servo 2,0 N·m (Akku leer)": {
       "fallen_at": null,
-      "distance": 0.9302,
-      "drift": 2.9876,
-      "yaw": 0.139,
-      "max_tilt": 2.0331,
-      "peak_torque": 0.6455,
-      "imu_error": 1.8926
+      "distance": 0.9697,
+      "drift": -38.8588,
+      "yaw": -1.2131,
+      "max_tilt": 3.9657,
+      "peak_torque": 1.0,
+      "imu_error": 3.169
     },
     "Rumpf +20 % (2,4 kg)": {
       "fallen_at": null,
-      "distance": 0.9087,
-      "drift": -4.9625,
-      "yaw": -1.2407,
-      "max_tilt": 2.0241,
-      "peak_torque": 0.5509,
-      "imu_error": 2.0949
+      "distance": 0.9629,
+      "drift": -35.4351,
+      "yaw": -0.8273,
+      "max_tilt": 3.6494,
+      "peak_torque": 1.0,
+      "imu_error": 2.0752
     }
   },
   "Randomisiert": {
@@ -127,197 +127,197 @@
       "Zusammenfassung": {
         "Episoden": 20,
         "umgefallen": 0,
-        "Strecke Mittel": 0.8043,
-        "Strecke min": 0.5591,
-        "|Drift| Mittel [mm]": 155.1719,
-        "|Drift| max [mm]": 413.5985,
-        "|Gier| Mittel [°]": 24.4456,
-        "|Gier| max [°]": 83.5715,
-        "Neigung Mittel [°]": 4.417,
-        "Neigung max [°]": 7.1064,
+        "Strecke Mittel": 0.8348,
+        "Strecke min": 0.5492,
+        "|Drift| Mittel [mm]": 99.0835,
+        "|Drift| max [mm]": 271.1796,
+        "|Gier| Mittel [°]": 15.6001,
+        "|Gier| max [°]": 46.8663,
+        "Neigung Mittel [°]": 7.0469,
+        "Neigung max [°]": 10.365,
         "Moment max": 1.0,
-        "IMU-Fehler max [°]": 6.9568
+        "IMU-Fehler max [°]": 5.7244
       },
       "Episoden": [
         {
           "fallen_at": null,
-          "distance": 0.8749,
-          "drift": -169.7258,
-          "yaw": -20.4458,
-          "max_tilt": 2.3916,
-          "peak_torque": 0.6687,
-          "imu_error": 2.0698
+          "distance": 0.5492,
+          "drift": -251.3358,
+          "yaw": -35.2428,
+          "max_tilt": 8.1017,
+          "peak_torque": 0.9759,
+          "imu_error": 4.6292
         },
         {
           "fallen_at": null,
-          "distance": 0.5591,
-          "drift": -401.7388,
-          "yaw": -83.5715,
-          "max_tilt": 2.8874,
-          "peak_torque": 0.7141,
-          "imu_error": 2.6768
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.8941,
-          "drift": -142.4896,
-          "yaw": -20.7488,
-          "max_tilt": 5.0829,
-          "peak_torque": 0.8899,
-          "imu_error": 3.093
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.5791,
-          "drift": 211.3657,
-          "yaw": 47.5033,
-          "max_tilt": 3.193,
-          "peak_torque": 0.5473,
-          "imu_error": 5.4325
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.7588,
-          "drift": 160.0917,
-          "yaw": 14.5236,
-          "max_tilt": 3.4861,
-          "peak_torque": 0.7175,
-          "imu_error": 4.0378
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.8174,
-          "drift": 178.4747,
-          "yaw": 10.383,
-          "max_tilt": 4.9479,
-          "peak_torque": 0.766,
-          "imu_error": 6.0564
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.77,
-          "drift": 123.5734,
-          "yaw": 11.3846,
-          "max_tilt": 4.9356,
-          "peak_torque": 0.723,
-          "imu_error": 4.3808
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.9989,
-          "drift": -6.7528,
-          "yaw": -13.6053,
-          "max_tilt": 5.7063,
-          "peak_torque": 0.915,
-          "imu_error": 5.0373
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.873,
-          "drift": 208.8568,
-          "yaw": 27.5182,
-          "max_tilt": 4.5618,
-          "peak_torque": 0.804,
-          "imu_error": 4.1548
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.6939,
-          "drift": -108.1006,
-          "yaw": -18.2192,
-          "max_tilt": 4.1898,
-          "peak_torque": 0.9233,
-          "imu_error": 4.9371
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.7979,
-          "drift": 246.0013,
-          "yaw": 34.1569,
-          "max_tilt": 6.2427,
-          "peak_torque": 0.9222,
-          "imu_error": 3.8718
-        },
-        {
-          "fallen_at": null,
-          "distance": 1.0204,
-          "drift": 16.0714,
-          "yaw": 14.1596,
-          "max_tilt": 2.7212,
-          "peak_torque": 0.9278,
-          "imu_error": 2.5188
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.9439,
-          "drift": -18.9309,
-          "yaw": -3.9059,
-          "max_tilt": 4.1467,
-          "peak_torque": 0.9587,
-          "imu_error": 6.9568
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.7429,
-          "drift": 160.2618,
-          "yaw": 19.2298,
-          "max_tilt": 3.5333,
-          "peak_torque": 0.6492,
-          "imu_error": 2.7476
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.9258,
-          "drift": -7.2621,
-          "yaw": 12.45,
-          "max_tilt": 4.6699,
+          "distance": 0.8181,
+          "drift": -271.1796,
+          "yaw": -36.3769,
+          "max_tilt": 4.3844,
           "peak_torque": 1.0,
-          "imu_error": 2.2815
+          "imu_error": 2.6351
         },
         {
           "fallen_at": null,
-          "distance": 0.5604,
-          "drift": -77.6639,
-          "yaw": -32.3654,
-          "max_tilt": 6.4592,
+          "distance": 1.1271,
+          "drift": 92.0717,
+          "yaw": 3.5945,
+          "max_tilt": 4.2284,
           "peak_torque": 1.0,
-          "imu_error": 4.1265
+          "imu_error": 2.0329
         },
         {
           "fallen_at": null,
-          "distance": 0.7333,
-          "drift": 242.8291,
-          "yaw": 30.3654,
-          "max_tilt": 6.2749,
-          "peak_torque": 0.9852,
-          "imu_error": 4.0364
+          "distance": 0.706,
+          "drift": 224.1763,
+          "yaw": 46.8663,
+          "max_tilt": 6.7478,
+          "peak_torque": 0.9438,
+          "imu_error": 4.8372
         },
         {
           "fallen_at": null,
-          "distance": 0.6344,
-          "drift": -413.5985,
-          "yaw": -61.3326,
-          "max_tilt": 7.1064,
-          "peak_torque": 0.9791,
-          "imu_error": 3.0231
+          "distance": 0.609,
+          "drift": -159.8338,
+          "yaw": -26.3075,
+          "max_tilt": 7.1406,
+          "peak_torque": 1.0,
+          "imu_error": 3.616
         },
         {
           "fallen_at": null,
-          "distance": 1.0497,
-          "drift": -70.0332,
-          "yaw": -3.367,
-          "max_tilt": 2.2346,
-          "peak_torque": 0.4151,
-          "imu_error": 2.0157
+          "distance": 0.8128,
+          "drift": 16.9389,
+          "yaw": -4.6613,
+          "max_tilt": 6.9106,
+          "peak_torque": 1.0,
+          "imu_error": 2.9403
         },
         {
           "fallen_at": null,
-          "distance": 0.8582,
-          "drift": 139.616,
-          "yaw": 9.6755,
-          "max_tilt": 3.5694,
-          "peak_torque": 0.9641,
-          "imu_error": 2.4921
+          "distance": 0.7598,
+          "drift": -126.6846,
+          "yaw": -30.7003,
+          "max_tilt": 6.3594,
+          "peak_torque": 1.0,
+          "imu_error": 2.989
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.7793,
+          "drift": -190.7588,
+          "yaw": -8.9575,
+          "max_tilt": 8.7272,
+          "peak_torque": 1.0,
+          "imu_error": 3.9738
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.7629,
+          "drift": -39.9611,
+          "yaw": -1.6217,
+          "max_tilt": 7.5411,
+          "peak_torque": 1.0,
+          "imu_error": 2.8357
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.7113,
+          "drift": 13.5155,
+          "yaw": -10.2368,
+          "max_tilt": 6.7557,
+          "peak_torque": 1.0,
+          "imu_error": 3.0271
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.741,
+          "drift": 110.4759,
+          "yaw": 20.9628,
+          "max_tilt": 9.6352,
+          "peak_torque": 1.0,
+          "imu_error": 5.7244
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.8342,
+          "drift": -1.1324,
+          "yaw": 12.7772,
+          "max_tilt": 7.799,
+          "peak_torque": 1.0,
+          "imu_error": 4.8571
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.8182,
+          "drift": -118.7493,
+          "yaw": -25.2422,
+          "max_tilt": 4.6562,
+          "peak_torque": 1.0,
+          "imu_error": 2.4202
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.7874,
+          "drift": -33.6758,
+          "yaw": -7.2758,
+          "max_tilt": 5.7147,
+          "peak_torque": 0.9642,
+          "imu_error": 3.6507
+        },
+        {
+          "fallen_at": null,
+          "distance": 1.4071,
+          "drift": 0.7021,
+          "yaw": 7.8381,
+          "max_tilt": 6.6642,
+          "peak_torque": 1.0,
+          "imu_error": 3.5099
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.9399,
+          "drift": -41.5624,
+          "yaw": -5.1041,
+          "max_tilt": 8.4866,
+          "peak_torque": 1.0,
+          "imu_error": 4.4634
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.6649,
+          "drift": -19.5184,
+          "yaw": -7.655,
+          "max_tilt": 8.6122,
+          "peak_torque": 1.0,
+          "imu_error": 4.2289
+        },
+        {
+          "fallen_at": null,
+          "distance": 1.0382,
+          "drift": 48.8409,
+          "yaw": 7.5545,
+          "max_tilt": 10.365,
+          "peak_torque": 1.0,
+          "imu_error": 3.6728
+        },
+        {
+          "fallen_at": null,
+          "distance": 1.0362,
+          "drift": -173.6025,
+          "yaw": -8.5291,
+          "max_tilt": 6.5656,
+          "peak_torque": 1.0,
+          "imu_error": 4.8925
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.794,
+          "drift": 46.9537,
+          "yaw": 4.4967,
+          "max_tilt": 5.5418,
+          "peak_torque": 1.0,
+          "imu_error": 3.6829
         }
       ]
     },
@@ -325,197 +325,197 @@
       "Zusammenfassung": {
         "Episoden": 20,
         "umgefallen": 2,
-        "Strecke Mittel": 0.8287,
-        "Strecke min": 0.5811,
-        "|Drift| Mittel [mm]": 166.5112,
-        "|Drift| max [mm]": 398.6556,
-        "|Gier| Mittel [°]": 24.3356,
-        "|Gier| max [°]": 75.8524,
-        "Neigung Mittel [°]": 8.2,
-        "Neigung max [°]": 26.7202,
+        "Strecke Mittel": 0.8416,
+        "Strecke min": 0.5801,
+        "|Drift| Mittel [mm]": 101.3566,
+        "|Drift| max [mm]": 307.5462,
+        "|Gier| Mittel [°]": 14.4581,
+        "|Gier| max [°]": 50.0817,
+        "Neigung Mittel [°]": 9.8215,
+        "Neigung max [°]": 15.8983,
         "Moment max": 1.0,
-        "IMU-Fehler max [°]": 7.3325
+        "IMU-Fehler max [°]": 5.7353
       },
       "Episoden": [
         {
           "fallen_at": null,
-          "distance": 0.8367,
-          "drift": 30.2537,
-          "yaw": 3.9865,
-          "max_tilt": 14.4262,
+          "distance": 0.5801,
+          "drift": -254.7723,
+          "yaw": -29.6517,
+          "max_tilt": 10.6647,
           "peak_torque": 1.0,
-          "imu_error": 4.4123
+          "imu_error": 4.5529
         },
         {
-          "fallen_at": null,
-          "distance": 0.5811,
-          "drift": -398.6556,
-          "yaw": -75.8524,
-          "max_tilt": 5.1326,
-          "peak_torque": 0.8693,
-          "imu_error": 2.666
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.8402,
-          "drift": -190.8754,
-          "yaw": -27.2896,
-          "max_tilt": 7.1088,
-          "peak_torque": 1.0,
-          "imu_error": 3.8937
-        },
-        {
-          "fallen_at": 15.952,
+          "fallen_at": 14.552,
           "distance": null,
           "drift": null,
           "yaw": null,
-          "max_tilt": 45.0278,
+          "max_tilt": 46.4066,
           "peak_torque": 1.0,
-          "imu_error": 5.4945
+          "imu_error": 6.0824
         },
         {
           "fallen_at": null,
-          "distance": 0.7474,
-          "drift": 201.8119,
-          "yaw": 21.2043,
-          "max_tilt": 5.0623,
-          "peak_torque": 0.7139,
-          "imu_error": 4.1175
+          "distance": 1.1236,
+          "drift": 130.2002,
+          "yaw": 6.0828,
+          "max_tilt": 5.8225,
+          "peak_torque": 1.0,
+          "imu_error": 2.5889
         },
         {
           "fallen_at": null,
-          "distance": 0.842,
-          "drift": 217.3664,
-          "yaw": 43.3972,
-          "max_tilt": 26.7202,
+          "distance": 0.7079,
+          "drift": 307.5462,
+          "yaw": 50.0817,
+          "max_tilt": 7.2064,
           "peak_torque": 1.0,
-          "imu_error": 7.0806
+          "imu_error": 5.3419
         },
         {
           "fallen_at": null,
-          "distance": 0.7714,
-          "drift": -48.4523,
-          "yaw": -5.0874,
-          "max_tilt": 7.4544,
+          "distance": 0.5982,
+          "drift": -158.9317,
+          "yaw": -26.5265,
+          "max_tilt": 9.1443,
           "peak_torque": 1.0,
-          "imu_error": 4.0367
+          "imu_error": 3.3043
         },
         {
           "fallen_at": null,
-          "distance": 0.9383,
-          "drift": -260.9242,
-          "yaw": -24.557,
-          "max_tilt": 6.9213,
+          "distance": 0.7821,
+          "drift": -55.8336,
+          "yaw": -9.5741,
+          "max_tilt": 13.028,
           "peak_torque": 1.0,
-          "imu_error": 7.3325
+          "imu_error": 3.0091
         },
         {
-          "fallen_at": null,
-          "distance": 0.9266,
-          "drift": 146.6227,
-          "yaw": 25.8982,
-          "max_tilt": 8.0799,
-          "peak_torque": 1.0,
-          "imu_error": 3.6651
-        },
-        {
-          "fallen_at": 13.296,
+          "fallen_at": 14.836,
           "distance": null,
           "drift": null,
           "yaw": null,
-          "max_tilt": 45.7973,
+          "max_tilt": 47.5117,
           "peak_torque": 1.0,
-          "imu_error": 7.7325
+          "imu_error": 3.9834
         },
         {
           "fallen_at": null,
-          "distance": 0.8019,
-          "drift": 247.4978,
-          "yaw": 32.4573,
-          "max_tilt": 6.1482,
-          "peak_torque": 0.9228,
-          "imu_error": 3.8715
-        },
-        {
-          "fallen_at": null,
-          "distance": 1.0215,
-          "drift": 22.0655,
-          "yaw": 13.5221,
-          "max_tilt": 3.1502,
-          "peak_torque": 0.9266,
-          "imu_error": 2.5266
-        },
-        {
-          "fallen_at": null,
-          "distance": 0.9397,
-          "drift": 40.6524,
-          "yaw": -0.6148,
-          "max_tilt": 4.1574,
+          "distance": 0.7719,
+          "drift": -197.3245,
+          "yaw": -10.2785,
+          "max_tilt": 8.7115,
           "peak_torque": 1.0,
-          "imu_error": 7.0386
+          "imu_error": 3.7951
         },
         {
           "fallen_at": null,
-          "distance": 0.7677,
-          "drift": 132.3924,
-          "yaw": 22.7807,
-          "max_tilt": 12.7714,
+          "distance": 0.7597,
+          "drift": -22.3437,
+          "yaw": -1.042,
+          "max_tilt": 8.1513,
           "peak_torque": 1.0,
-          "imu_error": 4.1029
+          "imu_error": 2.9808
         },
         {
           "fallen_at": null,
-          "distance": 1.0182,
-          "drift": 40.3298,
-          "yaw": 13.2137,
-          "max_tilt": 5.36,
+          "distance": 0.6967,
+          "drift": -16.5009,
+          "yaw": -19.5416,
+          "max_tilt": 7.8373,
           "peak_torque": 1.0,
-          "imu_error": 3.2023
+          "imu_error": 3.16
         },
         {
           "fallen_at": null,
-          "distance": 0.5932,
-          "drift": -107.6728,
-          "yaw": -31.0108,
-          "max_tilt": 6.6793,
+          "distance": 0.7291,
+          "drift": 113.7594,
+          "yaw": 20.6178,
+          "max_tilt": 11.5848,
           "peak_torque": 1.0,
-          "imu_error": 3.5873
+          "imu_error": 5.5241
         },
         {
           "fallen_at": null,
-          "distance": 0.7491,
-          "drift": 219.6395,
-          "yaw": 20.2986,
-          "max_tilt": 7.4654,
+          "distance": 0.8357,
+          "drift": 34.7019,
+          "yaw": 13.7919,
+          "max_tilt": 10.1907,
           "peak_torque": 1.0,
-          "imu_error": 4.9001
+          "imu_error": 4.9846
         },
         {
           "fallen_at": null,
-          "distance": 0.6461,
-          "drift": -395.3036,
-          "yaw": -58.4627,
-          "max_tilt": 8.4969,
-          "peak_torque": 0.9789,
-          "imu_error": 3.0741
+          "distance": 0.8595,
+          "drift": 34.1058,
+          "yaw": -13.3868,
+          "max_tilt": 10.1058,
+          "peak_torque": 1.0,
+          "imu_error": 3.4888
         },
         {
           "fallen_at": null,
-          "distance": 1.0421,
-          "drift": 24.6141,
-          "yaw": 2.553,
-          "max_tilt": 6.8013,
-          "peak_torque": 0.6627,
-          "imu_error": 2.9125
+          "distance": 0.778,
+          "drift": -53.3569,
+          "yaw": -8.7936,
+          "max_tilt": 11.9455,
+          "peak_torque": 0.9692,
+          "imu_error": 4.287
         },
         {
           "fallen_at": null,
-          "distance": 0.8536,
-          "drift": 272.072,
-          "yaw": 15.8541,
-          "max_tilt": 5.6639,
-          "peak_torque": 0.9675,
-          "imu_error": 4.3094
+          "distance": 1.4564,
+          "drift": 12.9574,
+          "yaw": 13.6978,
+          "max_tilt": 8.4173,
+          "peak_torque": 1.0,
+          "imu_error": 2.8818
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.9085,
+          "drift": -79.1368,
+          "yaw": -13.8962,
+          "max_tilt": 10.6754,
+          "peak_torque": 1.0,
+          "imu_error": 4.5551
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.7056,
+          "drift": 27.4932,
+          "yaw": -3.2283,
+          "max_tilt": 8.6466,
+          "peak_torque": 1.0,
+          "imu_error": 4.25
+        },
+        {
+          "fallen_at": null,
+          "distance": 1.0792,
+          "drift": -39.3959,
+          "yaw": -4.1317,
+          "max_tilt": 11.8722,
+          "peak_torque": 1.0,
+          "imu_error": 5.7353
+        },
+        {
+          "fallen_at": null,
+          "distance": 1.0196,
+          "drift": -168.2551,
+          "yaw": -10.1699,
+          "max_tilt": 6.8836,
+          "peak_torque": 1.0,
+          "imu_error": 5.1722
+        },
+        {
+          "fallen_at": null,
+          "distance": 0.7562,
+          "drift": -117.8028,
+          "yaw": -5.7524,
+          "max_tilt": 15.8983,
+          "peak_torque": 1.0,
+          "imu_error": 4.2238
         }
       ]
     }

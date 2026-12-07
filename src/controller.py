@@ -40,6 +40,8 @@ from kinematics import body_ik
 from policy import (
     CONTROL_HZ, FullMode, ResidualMode, clamp_angles, joint_array, joint_dict, mode_from_settings, open_network,
 )
+import servo_comp
+from servo_comp import ALL_FEET
 from servos import JOINT_ORDER, to_servo_angle
 
 PERIOD = 1.0 / CONTROL_HZ   # s, 50 Hz wie im Training
@@ -205,8 +207,13 @@ LOG_COLUMNS = (
 class Controller:
     """Ein Takt nach dem anderen: step() alle 20 ms aufrufen (macht run() am Pi)."""
 
-    def __init__(self, hardware, network=None, mode=None, k: float = 0.0, log=None) -> None:
+    def __init__(self, hardware, network=None, mode=None, k: float = 0.0, log=None, compensation: bool = True) -> None:
         self.hardware = hardware
+        # Ausgleich für die echten Servos (Durchhängen, Vorsteuerung, servo_comp.py), wie im Training
+        settings = getattr(network, "settings", None)
+        self.compensation = servo_comp.from_settings(settings) if compensation else None
+        if compensation and servo_comp.is_old_network(settings):
+            print(servo_comp.OLD_NETWORK)
         self.network = network
         if mode is None:
             settings = getattr(network, "settings", None)
@@ -267,8 +274,10 @@ class Controller:
             return False
         return True
 
-    def _send(self, angles: np.ndarray, dt: float) -> None:
-        self.hardware.send(joint_dict(angles), dt)
+    def _send(self, angles: np.ndarray, dt: float, stance=ALL_FEET) -> None:
+        """Gewünschte Winkel senden. Mit Ausgleich geht der Befehl an die Servos, gemerkt werden die gewünschten."""
+        command = angles if self.compensation is None else self.compensation(angles, stance, dt)
+        self.hardware.send(joint_dict(command), dt)
         self._last = angles
 
     def _write(self, dt, late, k, flags, output, angles) -> None:
@@ -317,7 +326,7 @@ class Controller:
         else:
             angles = joint_array(self.mode.act(k * output, PERIOD))
 
-        self._send(angles, dt)
+        self._send(angles, dt, self.mode.stance())
         self.state = "laeuft"
         self._write(dt, late, k, flags, output, angles)
         return Cycle(self.state, k, tuple(flags), self.tilt, angles)
@@ -460,6 +469,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="Simulation mit Fehlern eines echten Hundes (Standard: beides), nur mit NOVA_SIM=1")
     parser.add_argument("--log", help="Protokoll als CSV, z. B. logs/lauf1.csv")
     parser.add_argument("--hardware", action="store_true", help="echte Servos bewegen (nur am Pi)")
+    parser.add_argument("--ohne-ausgleich", action="store_true",
+                        help="ohne Ausgleich für die Servos (Durchhängen, Vorsteuerung; zum Vergleichen)")
     parser.add_argument("--dry", action="store_true",
                         help="Trockenlauf ohne Servos und Sensor in Echtzeit: misst die Rechenzeit pro Takt")
     return parser.parse_args(argv)
@@ -502,7 +513,7 @@ def main(argv=None) -> int:
         if args.policy:
             print("Hinweis: Die Netze haben bisher nur geradeaus gelernt. Drehen mit dem Netz erst nach dem "
                   "nächsten Training, bis dahin zum Drehen k = 0 (L1).")
-    controller = Controller(hardware, network, k=args.k, log=args.log)
+    controller = Controller(hardware, network, k=args.k, log=args.log, compensation=not args.ohne_ausgleich)
     try:
         controller.hold(LIE, 0.5)
         if not SIM_MODE:
@@ -556,7 +567,7 @@ def dry_run(args) -> int:
         except RuntimeError as error:
             print(error)
             return 2
-    controller = Controller(DryHardware(), network, k=args.k, log=args.log)
+    controller = Controller(DryHardware(), network, k=args.k, log=args.log, compensation=not args.ohne_ausgleich)
     controller.set_command(args.speed, args.yaw)
     timings: list[float] = []
     cycles = run(controller, args.seconds if args.seconds is not None else 10.0, timings=timings)

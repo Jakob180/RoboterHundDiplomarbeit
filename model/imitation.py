@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import config  # noqa: E402
 import policy  # noqa: E402
+import servo_comp  # noqa: E402
 from nova_env import NovaEnv  # noqa: E402
 from policy import FOOT_SCALE, ResidualMode, angles_to_full_action  # noqa: E402
 
@@ -177,8 +178,9 @@ def behavior_cloning(
 
     final = folder / "final.zip"
     model.save(final)
-    (folder / "settings.json").write_text(json.dumps(policy.settings(policy.FullMode()), indent=2) + "\n",
-                                          encoding="utf-8")
+    meta = policy.settings(policy.FullMode())
+    meta["servo_comp"] = servo_comp.settings(servo_comp.ServoCompensation())  # die Lehrer-Daten kamen mit Ausgleich
+    (folder / "settings.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return final, history
 
 

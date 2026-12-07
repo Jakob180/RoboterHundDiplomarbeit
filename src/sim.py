@@ -40,6 +40,7 @@ from kinematics import LegAngles
 from nova_model import (
     SERVO_DEAD_TIME, SERVO_DEADBAND, SERVO_KD, SERVO_KP, SERVO_SPEED, SERVO_TORQUE, build_mjcf,
 )
+from servo_comp import ServoCompensation, stance_of
 from servos import ANGLE_STEP, JOINT_ORDER, JOINTS, Servos
 
 CONTROL_HZ = 50.0
@@ -207,16 +208,32 @@ class NovaSim:
 # Auswertung
 # ---------------------------------------------------------------------------
 
-def run_headless(frames: list[Frame], self_collision: bool = False) -> None:
+def frame_commands(frames: list[Frame], compensate: bool = True) -> list[dict[str, LegAngles]]:
+    """Was an die Servos geht: die Winkel des Ablaufs, mit Ausgleich für die echten Servos (servo_comp.py).
+
+    Standbeine aus den Fußpunkten der Pose, Körperlage aus der Pose. compensate=False: die Winkel unverändert.
+    """
+    if not compensate:
+        return [frame.angles for frame in frames]
+    comp = ServoCompensation()
+    out = []
+    for frame in frames:
+        cmd = comp(NovaSim.joint_angles(frame.angles), stance_of(frame.pose.feet), 1.0 / CONTROL_HZ, frame.pose.body)
+        out.append({leg: LegAngles(*cmd[3 * i:3 * i + 3]) for i, leg in enumerate(("FL", "FR", "RL", "RR"))})
+    return out
+
+
+def run_headless(frames: list[Frame], self_collision: bool = False, compensate: bool = True) -> None:
+    commands = frame_commands(frames, compensate)
     sim = NovaSim(self_collision=self_collision)
-    sim.reset(frames[0].angles, frames[0].pose.body.height)
+    sim.reset(commands[0], frames[0].pose.body.height)
 
     worst = {"Höhe [mm]": (0.0, ""), "Roll [°]": (0.0, ""), "Pitch [°]": (0.0, "")}
     peak = {"shoulder": 0.0, "upper": 0.0, "lower": 0.0}
     fallen = None
 
-    for frame in frames:
-        sim.step(frame.angles)
+    for frame, command in zip(frames, commands):
+        sim.step(command)
         state = sim.torso()
         plan = frame.pose.body
         for key, error in (
@@ -245,9 +262,10 @@ def run_headless(frames: list[Frame], self_collision: bool = False) -> None:
         print(f"    {joint:8s} {torque:.2f} N·m ({100 * torque / SERVO_TORQUE:.0f} %)")
 
 
-def run_viewer(frames: list[Frame], self_collision: bool = False) -> None:
+def run_viewer(frames: list[Frame], self_collision: bool = False, compensate: bool = True) -> None:
     import mujoco.viewer
 
+    commands = frame_commands(frames, compensate)
     sim = NovaSim(self_collision=self_collision)
     with mujoco.viewer.launch_passive(sim.model, sim.data) as viewer:
         viewer.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
@@ -256,10 +274,10 @@ def run_viewer(frames: list[Frame], self_collision: bool = False) -> None:
         viewer.cam.elevation = -15
         viewer.cam.azimuth = 120
         while viewer.is_running():
-            sim.reset(frames[0].angles, frames[0].pose.body.height)
-            for frame in frames:
+            sim.reset(commands[0], frames[0].pose.body.height)
+            for command in commands:
                 start = time.perf_counter()
-                sim.step(frame.angles)
+                sim.step(command)
                 viewer.sync()
                 if not viewer.is_running():
                     break
@@ -274,10 +292,11 @@ if __name__ == "__main__":
     parser.add_argument("--step-height", type=float, default=25.0, help="Schritthöhe in mm")
     parser.add_argument("--duty", type=float, default=0.6, help="Anteil der Periode, den ein Fuß am Boden steht")
     parser.add_argument("--self-collision", action="store_true", help="Beine können aneinander anstoßen (langsamer)")
+    parser.add_argument("--ohne-ausgleich", action="store_true", help="ohne Ausgleich für die Servos (servo_comp.py)")
     args = parser.parse_args()
 
     demo = demo_frames(CONTROL_HZ, args.speed, args.period, args.step_height, args.duty)
     if args.headless:
-        run_headless(demo, args.self_collision)
+        run_headless(demo, args.self_collision, not args.ohne_ausgleich)
     else:
-        run_viewer(demo, args.self_collision)
+        run_viewer(demo, args.self_collision, not args.ohne_ausgleich)

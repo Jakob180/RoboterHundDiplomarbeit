@@ -43,7 +43,8 @@ import config  # noqa: E402
 from nova_env import NovaEnv, course_error  # noqa: E402
 from policy import FOOT_SCALE, N_ACTIONS, OnnxNetwork, check_settings  # noqa: E402
 from randomization import Push, Randomization, apply, sample  # noqa: E402
-from sim import CONTROL_HZ, NovaSim, ServoParams, calibration_errors  # noqa: E402
+import servo_comp  # noqa: E402
+from sim import CONTROL_HZ, NovaSim, ServoParams, calibration_errors, frame_commands  # noqa: E402
 
 
 class EpisodeResult(NamedTuple):
@@ -66,18 +67,19 @@ def run_episode(frames: list[Frame], r: Randomization) -> EpisodeResult:
     """Einen Durchlauf rechnen. Endet sofort, wenn Nova umfällt."""
     sim = NovaSim()
     apply(sim, r)
-    sim.reset(frames[0].angles, frames[0].pose.body.height)
+    commands = frame_commands(frames)
+    sim.reset(commands[0], frames[0].pose.body.height)
     jitter = np.random.default_rng(r.seed)
     imu = ComplementaryFilter()
     pushes = sorted(r.pushes)
     tilt = torque = imu_error = 0.0
 
-    for frame in frames:
+    for frame, command in zip(frames, commands):
         while pushes and pushes[0].time <= sim.data.time + 1e-9:
             push = pushes.pop(0)
             sim.push(push.force, push.duration)
         before = sim.data.time
-        sim.step(frame.angles, 1.0 / CONTROL_HZ + jitter.uniform(-r.period_jitter, r.period_jitter))
+        sim.step(command, 1.0 / CONTROL_HZ + jitter.uniform(-r.period_jitter, r.period_jitter))
 
         state = sim.torso()
         plan = frame.pose.body
@@ -413,6 +415,8 @@ def main() -> None:
 
     if args.policy:
         network, meta = load_network(args.policy)
+        if servo_comp.is_old_network(meta):
+            print(servo_comp.OLD_NETWORK)
         mode, foot = meta["mode"], meta["scales"]["foot"]
         print(f"Vergleich: {args.policy} (Modus {mode}, Fußkorrektur {foot} mm), "
               f"10 s mit {COMMAND[0]:.0f} mm/s geradeaus\n")

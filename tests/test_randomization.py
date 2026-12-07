@@ -34,10 +34,11 @@ def test_values_stay_inside_the_ranges_from_the_plan(seed):
     assert 0.4 <= r.floor_friction <= 1.2
     assert 0.01 <= r.floor_solref <= 0.04
     assert 2.0 <= r.servo.stall_torque <= 2.7
-    assert 380 <= math.degrees(r.servo.max_speed) <= 460
-    assert 0.7 * nova_model.SERVO_KP <= r.servo.kp <= 1.3 * nova_model.SERVO_KP
-    assert 0.7 * nova_model.SERVO_KD <= r.servo.kd <= 1.3 * nova_model.SERVO_KD
-    assert 0.005 <= r.servo.dead_time <= 0.040
+    assert 220 <= math.degrees(r.servo.max_speed) <= 280
+    assert 0.75 * nova_model.SERVO_KP <= r.servo.kp <= 1.35 * nova_model.SERVO_KP
+    assert 0.75 * nova_model.SERVO_KD <= r.servo.kd <= 1.35 * nova_model.SERVO_KD
+    assert 0.006 <= r.servo.dead_time <= 0.036
+    assert 0.75 <= r.armature <= 1.3
     assert round(r.servo.dead_time * 1000) % 2 == 0
     assert np.all(np.abs(np.degrees(r.servo.offsets)) <= 3.0)
     assert np.all((0.0 <= np.degrees(r.servo.deadband)) & (np.degrees(r.servo.deadband) <= 2.0))
@@ -187,3 +188,18 @@ def test_push_style_reaches_sample():
     style = rnd.PUSH_STYLES["stark-seitlich"]
     r = rnd.sample(np.random.default_rng(1), True, 60.0, style=style)
     assert r.pushes and min(math.hypot(p.force[0], p.force[1]) for p in r.pushes) >= style.force[0]
+
+
+def test_apply_scales_the_armature_of_the_twelve_joints_only():
+    s = sim.NovaSim()
+    joints = [s.model.joint(name).dofadr[0] for name in policy_joint_order()]
+    before = s.model.dof_armature.copy()
+    rnd.apply(s, rnd.Randomization(armature=1.2))
+    assert s.model.dof_armature[joints] == pytest.approx(1.2 * before[joints])
+    others = [i for i in range(s.model.nv) if i not in joints]
+    assert s.model.dof_armature[others] == pytest.approx(before[others])
+
+
+def policy_joint_order():
+    from servos import JOINT_ORDER
+    return JOINT_ORDER

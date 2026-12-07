@@ -8,6 +8,7 @@ import pytest
 
 import gait
 import servos
+import servo_comp
 import sim
 from kinematics import LegAngles, body_ik
 from servos import JOINT_ORDER, JOINTS
@@ -195,14 +196,15 @@ def test_push_moves_the_dog_and_stops_after_its_duration():
 
 def test_classic_trot_still_walks():
     frames = gait.demo_frames(sim.CONTROL_HZ)
+    commands = sim.frame_commands(frames)  # mit Ausgleich für die gemessenen Servos (servo_comp.py)
     s = sim.NovaSim()
-    s.reset(frames[0].angles, frames[0].pose.body.height)
-    for frame in frames:
-        s.step(frame.angles)
+    s.reset(commands[0], frames[0].pose.body.height)
+    for frame, command in zip(frames, commands):
+        s.step(command)
         t = s.torso()
         assert t.z > 100 and abs(t.roll) < 10 and abs(t.pitch - frame.pose.body.pitch) < 10, frame.text
-    # Ausgangswert mit den Platzhaltern: 90 % (Servos geben unter 2,6 kg etwas nach)
-    assert s.torso().x / frames[-1].distance > 0.8
+    # gemessene Servos (Kp 8, 250 °/s) mit Ausgleich: 101 % (7.12.2026), ohne Ausgleich -24 %
+    assert s.torso().x / frames[-1].distance > 0.85
 
 
 @pytest.mark.parametrize("yaw_rate", [20.0, -20.0])
@@ -210,12 +212,15 @@ def test_turning_trot_turns_the_dog(yaw_rate):
     s = sim.NovaSim()
     s.reset(STAND, gait.STAND.body.height)
     trot = gait.Trot()
+    comp = servo_comp.ServoCompensation()
     for i in range(250):  # 1 s anlaufen, dann 4 s drehen
         v, w = (100.0 * i / 50, 0.0) if i < 50 else (100.0, yaw_rate)
         pose = trot.update(1.0 / sim.CONTROL_HZ, v, w)
-        s.step(body_ik(pose.feet, pose.body))
+        cmd = comp(sim.NovaSim.joint_angles(body_ik(pose.feet, pose.body)), servo_comp.stance_of(pose.feet),
+                   1.0 / sim.CONTROL_HZ, pose.body)
+        s.step({leg: LegAngles(*cmd[3 * k:3 * k + 3]) for k, leg in enumerate(("FL", "FR", "RL", "RR"))})
     assert trot.heading == pytest.approx(4 * yaw_rate)
-    # gemessen: 83° bzw. -84° bei geplanten ±80°
+    # gemessene Servos mit Ausgleich (7.12.2026); vorher mit den Platzhaltern 83° bzw. -84° bei geplanten ±80°
     assert s.torso().yaw == pytest.approx(trot.heading, rel=0.3)
 
 

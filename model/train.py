@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import config  # noqa: E402
 import policy  # noqa: E402
+import servo_comp  # noqa: E402
 from nova_env import NovaEnv  # noqa: E402
 from policy import FOOT_SCALE  # noqa: E402
 from randomization import PUSH_STYLES  # noqa: E402
@@ -173,7 +174,13 @@ def train(
     folder = Path(out) / "checkpoints" / run
     folder.mkdir(parents=True, exist_ok=True)
     # Einstellungen aus der Zeit des Trainings, gehören später als .json zum Netz
-    meta = source_settings or policy.settings(NovaEnv(mode=mode, foot_scale=foot_scale).policy)
+    if source_settings:
+        meta = source_settings
+    else:
+        env = NovaEnv(mode=mode, foot_scale=foot_scale)
+        meta = policy.settings(env.policy)
+        if env.compensation is not None:   # mit welchem Ausgleich für die Servos trainiert wird (servo_comp.py)
+            meta["servo_comp"] = servo_comp.settings(env.compensation)
     (folder / "settings.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
     model = None

@@ -41,6 +41,7 @@ def test_settings_of_the_training_are_kept(quick_run):
     meta = json.loads((out / "checkpoints" / "probe" / "settings.json").read_text(encoding="utf-8"))
     assert meta["mode"] == "residual"
     assert meta["n_obs"] == 34
+    assert meta["servo_comp"]["kp"] > 0 and meta["servo_comp"]["lead"] > 0   # mit Ausgleich trainiert
 
 
 def test_learning_curves_contain_reward_terms_and_episodes(quick_run):

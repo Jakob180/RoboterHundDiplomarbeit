@@ -113,6 +113,7 @@ def test_cloned_network_is_saved_like_a_trained_one(cloned):
     meta = json.loads((path.parent / "settings.json").read_text(encoding="utf-8"))
     assert meta["mode"] == "full"
     policy.check_settings(meta)
+    assert "servo_comp" in meta   # Lehrer-Daten mit Ausgleich gesammelt
     model = PPO.load(path, device="cpu")
     predicted, _ = model.predict(obs[:100], deterministic=True)
     assert predicted.shape == (100, 12)

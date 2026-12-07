@@ -110,6 +110,10 @@ class _Mode:
         self.last_action = np.zeros(N_ACTIONS)    # letzte Ausgabe des Netzes, begrenzt
         self.angles = STAND_ANGLES.copy()         # zuletzt befohlene Gelenkwinkel (Grad)
 
+    def stance(self) -> frozenset[str]:
+        """Welche Füße laut Trab gerade am Boden stehen (für den Durchhang-Ausgleich in servo_comp.py)."""
+        return frozenset(leg for leg in LEGS if self.trot.swing(leg) is None)
+
     def set_command(self, speed: float, yaw_rate: float) -> None:
         """Neuer Befehl: Tempo in mm/s (+ = vorwärts), Drehrate in °/s (+ = links)."""
         self.target_speed = float(np.clip(speed, -MAX_SPEED, MAX_SPEED))

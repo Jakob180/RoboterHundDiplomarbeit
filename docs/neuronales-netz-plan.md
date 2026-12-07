@@ -618,6 +618,15 @@ nur ca. 250 bis 260 °/s statt 443 bis 462 °/s laut Datenblatt, kein Überschwi
 Strecke), vor allem wegen des kleinen Kp. Nächster Schritt: Steifigkeit unter Last messen (Gewicht am Hebel), dann
 Gang (Takt, Schritthöhe) und Simulation anpassen und neu trainieren. Bei großen Sprüngen störte der Servostrom den
 I2C-Bus (siehe CLAUDE.md), für den Hund Kabelführung und Timeout beachten.
+
+**Steifigkeit unter Last und Ausgleich (7.12.2026):** Eine Flasche (932 g an 2 cm, 0,18 N·m) drückt das Horn um 1,7°
+weg: Steifigkeit 6 bis 7 N·m/rad, mit den Sprüngen zusammen Kp ≈ 8 (bisher 30). Eingetragen: Kp 8, Tempo 250 °/s,
+Totzeit 18 ms, Trägheit 0,0155 kg·m². Damit läuft der Trab nur mit einem Ausgleich (`src/servo_comp.py`):
+Durchhängen vorausberechnen (Sollwinkel + Moment der Standbeine / Kp) und Vorsteuerung (Winkel + 70 ms ·
+Winkelgeschwindigkeit gegen die Trägheit des Servos). Ohne Ausgleich −24 % der Strecke, nur Durchhängen 46 %,
+beides 101 %. Der Ausgleich sitzt zwischen gewünschten Winkeln und Servos, in Simulation, Training und am Pi.
+Neuer Trab-Vergleich: randomisiert 84 % Strecke, Kalibrierfehler +20° (vorher +58°), aber Stoßgrenze nur 8 / 10 N.
+Nächster Schritt: beide Stufen neu trainieren (Netze v4).
 | Sprungantwort | Test-Servo mit Draht am Potentiometer + ADS1115, Winkel über der Zeit | Regler-Steifigkeit, Dämpfung |
 | Strom | Strommessgerät bzw. INA226 bei Last | Akku, Kabel, Spannungseinbruch |
 | Massen, Schwerpunkt | jedes Teil wiegen, Rumpf mit Akku auf einer Kante ausbalancieren | Massen im Modell |

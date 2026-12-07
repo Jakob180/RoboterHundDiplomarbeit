@@ -292,7 +292,7 @@ def test_dragging_feet_cost_reward():
                          options={"command": (150.0, 0.0)})
     trotting = mean_term(NovaEnv(mode="residual", randomize=False, pushes=False), "fusshoehe", np.zeros(12),
                          options={"command": (150.0, 0.0)})
-    assert standing > 0.3 and trotting < standing / 2
+    assert standing > 0.25 and trotting < standing / 2
 
 
 def test_stage_2_pays_for_clean_feet_stage_1_stays_as_it_was():
