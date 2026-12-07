@@ -371,6 +371,28 @@ def stiffness(found: list[tuple[float, float, float]], masses: list[float], radi
     return float(np.sum(torques * bends) / np.sum(bends ** 2)), results
 
 
+def two_levels(found: list[tuple[float, float, float]], mass: float, radius: float, outlier: float = 0.4
+               ) -> tuple[float, float, float, list[int], list[int]]:
+    """Für den Versuch „eine Flasche, abwechselnd gestützt und hängend“: die ruhigen Abschnitte in zwei Stufen
+    teilen (ohne / mit Last), Abschnitte dazwischen (halb gestützt) weglassen.
+    Gibt (Steifigkeit N·m/rad, Nachgeben °, Streuung ohne Last °, Indizes ohne Last, Indizes mit Last) zurück."""
+    levels = np.array([m for _, _, m in found])
+    lo, hi = levels.min(), levels.max()
+    for _ in range(20):  # zwei Gruppen (1-D k-means)
+        near_lo = np.abs(levels - lo) <= np.abs(levels - hi)
+        lo, hi = levels[near_lo].mean(), levels[~near_lo].mean()
+    a = [i for i in range(len(levels)) if near_lo[i] and abs(levels[i] - lo) <= outlier]
+    b = [i for i in range(len(levels)) if not near_lo[i] and abs(levels[i] - hi) <= outlier]
+    if len(a) < 2 or len(b) < 2:
+        raise ValueError("Keine zwei klaren Stufen gefunden (mindestens je 2 ruhige Abschnitte ohne und mit Last)")
+    # Ohne Last ist die Stufe, die bei mehr Abschnitten am Anfang steht (der Versuch beginnt gestützt)
+    first = 0
+    unloaded, loaded = (a, b) if first in a else (b, a)
+    bend = abs(levels[loaded].mean() - levels[unloaded].mean())
+    torque = mass / 1000 * G * radius
+    return torque / math.radians(bend), bend, float(np.ptp(levels[unloaded])), unloaded, loaded
+
+
 def load_report(kp: float, results: list[LoadResult], radius: float) -> list[str]:
     lines = [f"Hebel {radius * 100:.1f} cm", "Gewicht | Moment     | nachgegeben | Steifigkeit"]
     for r in results:
@@ -498,6 +520,8 @@ def main(argv=None) -> int:
     parser.add_argument("--last", action="store_true", help="Messung mit Gewichten (servo_test.py last)")
     parser.add_argument("--massen", type=float, nargs="+", help="mit --last: g je ruhigem Abschnitt, 0 = ohne")
     parser.add_argument("--radius", type=float, help="mit --last: Abstand Aufhängung zur Drehachse in m")
+    parser.add_argument("--stufen", type=float, metavar="MASSE_G",
+                        help="mit --last: eine Flasche abwechselnd gestützt und hängend, Masse in g")
     parser.add_argument("--anpassen", action="store_true", help="Werte für das Servo-Modell suchen (Laptop/PC)")
     parser.add_argument("--bild", help="Diagramm als PNG speichern")
     args = parser.parse_args(argv)
@@ -510,8 +534,19 @@ def main(argv=None) -> int:
         if args.bild:
             plot_load(t, angle, found, args.massen, args.bild)
             print(f"Bild: {args.bild}")
+        radius = args.radius if args.radius is not None else data.get("radius", 0.0)
+        if args.stufen:
+            kp, bend, spread, unloaded, loaded = two_levels(found, args.stufen, radius)
+            torque = args.stufen / 1000 * G * radius
+            print(f"Ohne Last: Abschnitte {[i + 1 for i in unloaded]}, mit Last: {[i + 1 for i in loaded]} "
+                  f"(übrige weggelassen)")
+            print(f"{args.stufen:.0f} g an {radius * 100:.1f} cm = {torque:.3f} N·m → nachgegeben {bend:.2f}° "
+                  f"(ohne Last streut die Lage um {spread:.2f}°)")
+            print(f"Steifigkeit: {kp:.1f} N·m/rad (mit Totzone {SERVO_DEADBAND and math.degrees(SERVO_DEADBAND):.2f}° "
+                  f"gerechnet: {torque / math.radians(max(bend - math.degrees(SERVO_DEADBAND), 0.01)):.1f}). "
+                  f"Zum Vergleich: aus den Sprüngen 10,7, im Modell bisher {SERVO_KP:.0f}.")
+            print(f"Bei 1,3 N·m gäbe der Servo ca. {math.degrees(1.3 / kp):.0f}° nach.")
         if args.massen:
-            radius = args.radius if args.radius is not None else data.get("radius", 0.0)
             kp, results = stiffness(found, args.massen, radius)
             print("\n".join(load_report(kp, results, radius)))
         return 0

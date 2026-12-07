@@ -190,3 +190,14 @@ def test_load_command_line(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Steifigkeit (alle zusammen): 3" in out          # ca. 30 N·m/rad
     assert picture.stat().st_size > 10_000
+
+
+def test_one_bottle_supported_and_hanging_gives_the_stiffness():
+    """Versuch vom 7.12.2026: eine Flasche abwechselnd gestützt (ohne Last) und hängend (mit Last)."""
+    masses = [0, 932, 0, 932, 0, 932, 0, 932, 0]
+    t, angle = sysid.tilt_of(synthetic_load(kp=6.0, radius=0.02, masses=masses))
+    found = sysid.plateaus(t, angle)
+    kp, bend, spread, unloaded, loaded = sysid.two_levels(found, 932, 0.02)
+    assert len(unloaded) == 5 and len(loaded) == 4
+    assert bend == pytest.approx(math.degrees(0.932 * 9.81 * 0.02 / 6.0), abs=0.05)
+    assert kp == pytest.approx(6.0, rel=0.05)
