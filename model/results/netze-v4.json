@@ -1,0 +1,654 @@
+{
+  "Info": "Netze v4 (gemessene Servos, Ausgleich servo_comp), am PC trainiert 8.12.2026, evaluate.py --policy, seed 0, 20 Episoden. Jeweils 'Trab' = ohne Netz, 'Netz' = mit Netz auf denselben Hunden.",
+  "nova_residual_v4": {
+    "Training": "checkpoints/residual-v5/final.zip",
+    "Szenarien": {
+      "Standard": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.8253,
+          "drift": -336.6865,
+          "yaw": -31.6527,
+          "max_tilt": 6.7665
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 1.0753,
+          "drift": 26.9818,
+          "yaw": 4.0183,
+          "max_tilt": 2.5311
+        }
+      },
+      "Kalibrierfehler ±3°": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.7574,
+          "drift": 570.9681,
+          "yaw": 50.6695,
+          "max_tilt": 8.1919
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 0.9322,
+          "drift": 462.5692,
+          "yaw": 35.1509,
+          "max_tilt": 3.3191
+        }
+      },
+      "Spiel 2°": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.5406,
+          "drift": 80.1259,
+          "yaw": 17.8121,
+          "max_tilt": 6.6574
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 0.7139,
+          "drift": -60.0805,
+          "yaw": -3.9785,
+          "max_tilt": 2.0132
+        }
+      },
+      "Reibung 0,4": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.8209,
+          "drift": -383.8114,
+          "yaw": -28.4759,
+          "max_tilt": 6.186
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 1.0757,
+          "drift": 21.7561,
+          "yaw": 10.0152,
+          "max_tilt": 2.9678
+        }
+      },
+      "Seitenstoß 15 N": {
+        "Trab": {
+          "fallen_at": 5.76,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 40.3645
+        },
+        "Netz": {
+          "fallen_at": 5.78,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 44.6223
+        }
+      },
+      "Seitenstoß 20 N": {
+        "Trab": {
+          "fallen_at": 5.72,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 43.7549
+        },
+        "Netz": {
+          "fallen_at": 5.72,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 42.3283
+        }
+      },
+      "Seitenstoß 25 N": {
+        "Trab": {
+          "fallen_at": 5.7,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 47.328
+        },
+        "Netz": {
+          "fallen_at": 5.7,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 45.5651
+        }
+      }
+    },
+    "Randomisiert": {
+      "Trab": {
+        "Episoden": 20,
+        "umgefallen": 5,
+        "Strecke Mittel": 0.7448,
+        "|Drift| Mittel [mm]": 293.6309,
+        "|Gier| Mittel [°]": 29.2302,
+        "Neigung max Mittel [°]": 12.2828
+      },
+      "Netz": {
+        "Episoden": 20,
+        "umgefallen": 7,
+        "Strecke Mittel": 0.9804,
+        "|Drift| Mittel [mm]": 285.9992,
+        "|Gier| Mittel [°]": 25.418,
+        "Neigung max Mittel [°]": 8.0864
+      }
+    },
+    "Stoßgrenze": {
+      "Trab": {
+        "links": 8.0,
+        "rechts": 10.0
+      },
+      "Netz": {
+        "links": 8.0,
+        "rechts": 9.0
+      }
+    },
+    "Kurven": {
+      "Kurve links 15 °/s": {
+        "Trab": {
+          "gedreht": 164.4,
+          "soll": 148.3,
+          "umgefallen": false
+        },
+        "Netz": {
+          "gedreht": 162.0,
+          "soll": 148.3,
+          "umgefallen": false
+        }
+      },
+      "Kurve rechts 15 °/s": {
+        "Trab": {
+          "gedreht": -168.8,
+          "soll": -148.3,
+          "umgefallen": false
+        },
+        "Netz": {
+          "gedreht": -160.2,
+          "soll": -148.3,
+          "umgefallen": false
+        }
+      }
+    }
+  },
+  "nova_full_v4": {
+    "Training": "checkpoints/full-ppo-v5/final.zip",
+    "Szenarien": {
+      "Standard": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.8253,
+          "drift": -336.6865,
+          "yaw": -31.6527,
+          "max_tilt": 6.7665
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 1.1216,
+          "drift": -220.6247,
+          "yaw": -10.1003,
+          "max_tilt": 4.9489
+        }
+      },
+      "Kalibrierfehler ±3°": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.7574,
+          "drift": 570.9681,
+          "yaw": 50.6695,
+          "max_tilt": 8.1919
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 1.1503,
+          "drift": 141.6727,
+          "yaw": 12.14,
+          "max_tilt": 5.2496
+        }
+      },
+      "Spiel 2°": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.5406,
+          "drift": 80.1259,
+          "yaw": 17.8121,
+          "max_tilt": 6.6574
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 0.9483,
+          "drift": -122.476,
+          "yaw": -8.0121,
+          "max_tilt": 4.7016
+        }
+      },
+      "Reibung 0,4": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.8209,
+          "drift": -383.8114,
+          "yaw": -28.4759,
+          "max_tilt": 6.186
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 1.1177,
+          "drift": -8.6946,
+          "yaw": 5.4375,
+          "max_tilt": 3.5328
+        }
+      },
+      "Seitenstoß 15 N": {
+        "Trab": {
+          "fallen_at": 5.76,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 40.3645
+        },
+        "Netz": {
+          "fallen_at": 5.8,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 40.8404
+        }
+      },
+      "Seitenstoß 20 N": {
+        "Trab": {
+          "fallen_at": 5.72,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 43.7549
+        },
+        "Netz": {
+          "fallen_at": 5.74,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 45.6025
+        }
+      },
+      "Seitenstoß 25 N": {
+        "Trab": {
+          "fallen_at": 5.7,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 47.328
+        },
+        "Netz": {
+          "fallen_at": 5.7,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 41.3144
+        }
+      }
+    },
+    "Randomisiert": {
+      "Trab": {
+        "Episoden": 20,
+        "umgefallen": 5,
+        "Strecke Mittel": 0.7448,
+        "|Drift| Mittel [mm]": 293.6309,
+        "|Gier| Mittel [°]": 29.2302,
+        "Neigung max Mittel [°]": 12.2828
+      },
+      "Netz": {
+        "Episoden": 20,
+        "umgefallen": 4,
+        "Strecke Mittel": 1.0874,
+        "|Drift| Mittel [mm]": 332.5191,
+        "|Gier| Mittel [°]": 21.5537,
+        "Neigung max Mittel [°]": 8.603
+      }
+    },
+    "Stoßgrenze": {
+      "Trab": {
+        "links": 8.0,
+        "rechts": 10.0
+      },
+      "Netz": {
+        "links": 9.0,
+        "rechts": 10.0
+      }
+    },
+    "Kurven": {
+      "Kurve links 15 °/s": {
+        "Trab": {
+          "gedreht": 164.4,
+          "soll": 148.3,
+          "umgefallen": false
+        },
+        "Netz": {
+          "gedreht": 159.5,
+          "soll": 148.3,
+          "umgefallen": false
+        }
+      },
+      "Kurve rechts 15 °/s": {
+        "Trab": {
+          "gedreht": -168.8,
+          "soll": -148.3,
+          "umgefallen": false
+        },
+        "Netz": {
+          "gedreht": -167.1,
+          "soll": -148.3,
+          "umgefallen": false
+        }
+      }
+    }
+  },
+  "nova_full_v4 seed 7": {
+    "Training": "checkpoints/full-ppo-v5/final.zip",
+    "Szenarien": {
+      "Standard": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.8253,
+          "drift": -336.6865,
+          "yaw": -31.6527,
+          "max_tilt": 6.7665
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 1.1216,
+          "drift": -220.6247,
+          "yaw": -10.1003,
+          "max_tilt": 4.9489
+        }
+      },
+      "Kalibrierfehler ±3°": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.7574,
+          "drift": 570.9681,
+          "yaw": 50.6695,
+          "max_tilt": 8.1919
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 1.1503,
+          "drift": 141.6727,
+          "yaw": 12.14,
+          "max_tilt": 5.2496
+        }
+      },
+      "Spiel 2°": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.5406,
+          "drift": 80.1259,
+          "yaw": 17.8121,
+          "max_tilt": 6.6574
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 0.9483,
+          "drift": -122.476,
+          "yaw": -8.0121,
+          "max_tilt": 4.7016
+        }
+      },
+      "Reibung 0,4": {
+        "Trab": {
+          "fallen_at": null,
+          "distance": 0.8209,
+          "drift": -383.8114,
+          "yaw": -28.4759,
+          "max_tilt": 6.186
+        },
+        "Netz": {
+          "fallen_at": null,
+          "distance": 1.1177,
+          "drift": -8.6946,
+          "yaw": 5.4375,
+          "max_tilt": 3.5328
+        }
+      },
+      "Seitenstoß 15 N": {
+        "Trab": {
+          "fallen_at": 5.76,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 40.3645
+        },
+        "Netz": {
+          "fallen_at": 5.8,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 40.8404
+        }
+      },
+      "Seitenstoß 20 N": {
+        "Trab": {
+          "fallen_at": 5.72,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 43.7549
+        },
+        "Netz": {
+          "fallen_at": 5.74,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 45.6025
+        }
+      },
+      "Seitenstoß 25 N": {
+        "Trab": {
+          "fallen_at": 5.7,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 47.328
+        },
+        "Netz": {
+          "fallen_at": 5.7,
+          "distance": null,
+          "drift": null,
+          "yaw": null,
+          "max_tilt": 41.3144
+        }
+      }
+    },
+    "Randomisiert": {
+      "Trab": {
+        "Episoden": 20,
+        "umgefallen": 3,
+        "Strecke Mittel": 0.7555,
+        "|Drift| Mittel [mm]": 335.4262,
+        "|Gier| Mittel [°]": 27.4671,
+        "Neigung max Mittel [°]": 13.3108
+      },
+      "Netz": {
+        "Episoden": 20,
+        "umgefallen": 2,
+        "Strecke Mittel": 1.0471,
+        "|Drift| Mittel [mm]": 261.8927,
+        "|Gier| Mittel [°]": 14.9487,
+        "Neigung max Mittel [°]": 10.4358
+      }
+    },
+    "Stoßgrenze": {
+      "Trab": {
+        "links": 8.0,
+        "rechts": 10.0
+      },
+      "Netz": {
+        "links": 9.0,
+        "rechts": 10.0
+      }
+    },
+    "Kurven": {
+      "Kurve links 15 °/s": {
+        "Trab": {
+          "gedreht": 164.4,
+          "soll": 148.3,
+          "umgefallen": false
+        },
+        "Netz": {
+          "gedreht": 159.5,
+          "soll": 148.3,
+          "umgefallen": false
+        }
+      },
+      "Kurve rechts 15 °/s": {
+        "Trab": {
+          "gedreht": -168.8,
+          "soll": -148.3,
+          "umgefallen": false
+        },
+        "Netz": {
+          "gedreht": -167.1,
+          "soll": -148.3,
+          "umgefallen": false
+        }
+      }
+    }
+  },
+  "Stufe 2 Zwischenstände": {
+    "Nachgemacht (0-critic-aufwaermen)": {
+      "Standard": {
+        "fallen_at": null,
+        "distance": 1.0625,
+        "drift": -21.4631,
+        "yaw": 1.9709,
+        "max_tilt": 2.3196
+      },
+      "Randomisiert": {
+        "Episoden": 20,
+        "umgefallen": 7,
+        "Strecke Mittel": 0.9741,
+        "|Drift| Mittel [mm]": 320.2796,
+        "|Gier| Mittel [°]": 26.8475,
+        "Neigung max Mittel [°]": 7.9473
+      }
+    },
+    "10,5 Mio.": {
+      "Standard": {
+        "fallen_at": null,
+        "distance": 1.1359,
+        "drift": -654.4255,
+        "yaw": -28.1319,
+        "max_tilt": 2.9974
+      },
+      "Randomisiert": {
+        "Episoden": 20,
+        "umgefallen": 3,
+        "Strecke Mittel": 1.0437,
+        "|Drift| Mittel [mm]": 454.6996,
+        "|Gier| Mittel [°]": 22.7304,
+        "Neigung max Mittel [°]": 9.1977
+      }
+    },
+    "15,5 Mio.": {
+      "Standard": {
+        "fallen_at": null,
+        "distance": 1.1004,
+        "drift": -524.0126,
+        "yaw": -27.781,
+        "max_tilt": 3.2033
+      },
+      "Randomisiert": {
+        "Episoden": 20,
+        "umgefallen": 5,
+        "Strecke Mittel": 1.0747,
+        "|Drift| Mittel [mm]": 524.2152,
+        "|Gier| Mittel [°]": 34.8506,
+        "Neigung max Mittel [°]": 8.0039
+      }
+    },
+    "16,5 Mio.": {
+      "Standard": {
+        "fallen_at": null,
+        "distance": 1.0807,
+        "drift": -750.5458,
+        "yaw": -49.6016,
+        "max_tilt": 2.1325
+      },
+      "Randomisiert": {
+        "Episoden": 20,
+        "umgefallen": 4,
+        "Strecke Mittel": 1.0843,
+        "|Drift| Mittel [mm]": 682.1516,
+        "|Gier| Mittel [°]": 48.4905,
+        "Neigung max Mittel [°]": 8.2825
+      }
+    },
+    "17,5 Mio.": {
+      "Standard": {
+        "fallen_at": null,
+        "distance": 1.1061,
+        "drift": -56.5962,
+        "yaw": 2.9332,
+        "max_tilt": 2.8906
+      },
+      "Randomisiert": {
+        "Episoden": 20,
+        "umgefallen": 4,
+        "Strecke Mittel": 1.1063,
+        "|Drift| Mittel [mm]": 286.6228,
+        "|Gier| Mittel [°]": 18.5687,
+        "Neigung max Mittel [°]": 8.6609
+      }
+    },
+    "18,5 Mio.": {
+      "Standard": {
+        "fallen_at": null,
+        "distance": 1.0662,
+        "drift": 229.9684,
+        "yaw": 22.4331,
+        "max_tilt": 4.3303
+      },
+      "Randomisiert": {
+        "Episoden": 20,
+        "umgefallen": 3,
+        "Strecke Mittel": 1.0783,
+        "|Drift| Mittel [mm]": 295.2006,
+        "|Gier| Mittel [°]": 24.1691,
+        "Neigung max Mittel [°]": 9.5937
+      }
+    },
+    "19,5 Mio.": {
+      "Standard": {
+        "fallen_at": null,
+        "distance": 0.9821,
+        "drift": -477.478,
+        "yaw": -29.999,
+        "max_tilt": 3.2187
+      },
+      "Randomisiert": {
+        "Episoden": 20,
+        "umgefallen": 4,
+        "Strecke Mittel": 0.9984,
+        "|Drift| Mittel [mm]": 532.0013,
+        "|Gier| Mittel [°]": 40.0181,
+        "Neigung max Mittel [°]": 8.2205
+      }
+    },
+    "Ende (20,5 Mio. + Rest)": {
+      "Standard": {
+        "fallen_at": null,
+        "distance": 1.1216,
+        "drift": -220.6247,
+        "yaw": -10.1003,
+        "max_tilt": 4.9489
+      },
+      "Randomisiert": {
+        "Episoden": 20,
+        "umgefallen": 4,
+        "Strecke Mittel": 1.0874,
+        "|Drift| Mittel [mm]": 332.5191,
+        "|Gier| Mittel [°]": 21.5537,
+        "Neigung max Mittel [°]": 8.603
+      }
+    }
+  }
+}

@@ -606,6 +606,9 @@ alles bei 7,4 V und einmal bei 8,4 V.
 | Verzögerung | LED gleichzeitig mit dem Befehl einschalten, filmen, Bilder bis zur ersten Bewegung zählen | Totzeit |
 | Spiel | Horn mit Laserpointer, von Hand hin und her drücken, Ausschlag an der Wand messen | Spiel in ° |
 | PWM-Frequenz | 50, 100, 200 Hz am PCA9685 probieren, ob der Servo sauber folgt | kleinere Stufen und Verzögerung? |
+| Sprungantwort | Test-Servo mit Draht am Potentiometer + ADS1115, Winkel über der Zeit | Regler-Steifigkeit, Dämpfung |
+| Strom | Strommessgerät bzw. INA226 bei Last | Akku, Kabel, Spannungseinbruch |
+| Massen, Schwerpunkt | jedes Teil wiegen, Rumpf mit Akku auf einer Kante ausbalancieren | Massen im Modell |
 
 **Stand 2.12.2026:** Tempo, Verzögerung, Kp und Trägheit misst `src/servo_test.py` mit dem GY-521 auf dem
 Servohorn (ca. 1.000 Werte pro Sekunde statt Zeitlupe und LED), `model/sysid.py --anpassen` rechnet daraus
@@ -626,10 +629,16 @@ Durchhängen vorausberechnen (Sollwinkel + Moment der Standbeine / Kp) und Vorst
 Winkelgeschwindigkeit gegen die Trägheit des Servos). Ohne Ausgleich −24 % der Strecke, nur Durchhängen 46 %,
 beides 101 %. Der Ausgleich sitzt zwischen gewünschten Winkeln und Servos, in Simulation, Training und am Pi.
 Neuer Trab-Vergleich: randomisiert 84 % Strecke, Kalibrierfehler +20° (vorher +58°), aber Stoßgrenze nur 8 / 10 N.
-Nächster Schritt: beide Stufen neu trainieren (Netze v4).
-| Sprungantwort | Test-Servo mit Draht am Potentiometer + ADS1115, Winkel über der Zeit | Regler-Steifigkeit, Dämpfung |
-| Strom | Strommessgerät bzw. INA226 bei Last | Akku, Kabel, Spannungseinbruch |
-| Massen, Schwerpunkt | jedes Teil wiegen, Rumpf mit Akku auf einer Kante ausbalancieren | Massen im Modell |
+
+**Netze v4 (8.12.2026):** Beide Stufen am PC mit den gemessenen Servos und Ausgleich neu trainiert (Läufe
+`residual-v5`, `full-bc-v5`, `full-ppo-v5`, ca. 4½ h). Trab / Stufe 1 (`nova_residual_v4`) / Stufe 2
+(`nova_full_v4`), 10 s mit 150 mm/s: Standard 83 % −31,7° / 108 % +4,0° / 112 % −10,1°, Kalibrierfehler ±3°
++50,7° / +35,2° / +12,1°, Spiel 2° 54 / 71 / 95 % der Strecke, randomisiert mit Stößen 75 / 98 / 109 % Strecke,
+5 / 7 / 4 von 20 umgefallen, 29,2 / 25,4 / 21,6° abgedreht, Stoßgrenze 8/10 / 8/9 / 9/10 N. Abnahme: Stufe 2 2 von 4
+(Strecke, Kalibrierfehler), Stufe 1 0 von 4. Wie schon am 20.11. hält kein Netz Stöße besser aus als der Trab, mit den
+weichen Servos liegt die Grenze jetzt bei ca. 10 N. Stufe 2 schwankt beim Geradeauslauf stark zwischen den
+Zwischenständen (−50° bis +22°), über 40 Zufallshunde sind die besten Stände gleich gut, genommen wurde der Endstand.
+Zahlen in `model/results/netze-v4.json`.
 
 Daraus wird ein Servo-Modell für `sim.py`, das jeden Physikschritt (2 ms)
 rechnet:

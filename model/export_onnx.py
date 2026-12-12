@@ -6,9 +6,9 @@ Eingängen die 12 Ausgaben rechnet (ohne Zufall). Daneben kommt eine .json
 mit den Einstellungen aus dem Training (settings.json aus dem Trainingsordner).
 Der Pi prüft beim Laden, dass sie zu seiner policy.py passen.
 
-    python model/export_onnx.py checkpoints/<lauf>/final.zip --name nova_residual_v3
+    python model/export_onnx.py checkpoints/<lauf>/final.zip --name nova_residual_v5
 
-Ohne --name nimmt es die nächste freie Nummer (liegt nova_full_v3 schon da: nova_full_v4).
+Ohne --name nimmt es die nächste freie Nummer (liegt nova_full_v4 schon da: nova_full_v5).
 
 Danach vergleicht das Skript für 1.000 zufällige Eingänge, ob ONNX dasselbe
 rechnet wie das Original (Abweichung unter 1e-5). Dafür braucht es onnxruntime;

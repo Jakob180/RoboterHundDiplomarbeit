@@ -23,7 +23,7 @@ begrenzt, die Gelenkwinkel auf die Grenzen aus servos.py. Am echten Hund
 begrenzt servos.py danach noch einmal. Noch nicht auf der Hardware getestet.
 
 Fertiges Netz ausführen (braucht onnxruntime, nicht PyTorch):
-    netz = OnnxNetwork("model/policies/nova_residual_v2.onnx")
+    netz = OnnxNetwork("model/policies/nova_residual_v4.onnx")
     aktion = netz(obs)
 Zu jeder .onnx gehört eine .json mit den Einstellungen aus dem Training
 (settings()). Passt sie nicht zu dieser Datei, verweigert OnnxNetwork den Start.
