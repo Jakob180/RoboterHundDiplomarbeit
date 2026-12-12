@@ -630,3 +630,128 @@ def test_controller_takes_the_compensation_of_the_network_and_warns_for_old_ones
     assert "Achtung" not in capsys.readouterr().out
     controller.Controller(FakeHardware(), network=Net(policy.settings(policy.ResidualMode())))
     assert "vor dem 7.12.2026" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------
+# I2C-Störungen (Servostrom stört den Bus, gemessen am Prüfstand 2.12.2026)
+# ---------------------------------------------------------------------------
+
+class FlakyHardware(FakeHardware):
+    """Wie FakeHardware, aber das Senden an die Servos scheitert in den angegebenen Aufrufen (I2C-Fehler)."""
+
+    def __init__(self, fail_at=()) -> None:
+        super().__init__()
+        self.fail_at, self.calls = set(fail_at), 0
+
+    def send(self, angles, dt) -> None:
+        self.calls += 1
+        if self.calls in self.fail_at:
+            raise OSError("I2C: Gerät antwortet nicht")
+        super().send(angles, dt)
+
+
+def test_a_failed_servo_command_is_skipped_and_the_walk_goes_on():
+    hw = FlakyHardware(fail_at={3, 4})
+    c = controller.Controller(hw, compensation=False)
+    c.set_command(150.0, 0.0)
+    flags = [c.step().flags for _ in range(6)]
+    assert "servo_fehler" in flags[2] and "servo_fehler" in flags[3]
+    assert "servo_fehler" not in flags[4]
+    assert c.state == "laeuft" and not hw.relaxed
+    assert len(hw.sent) == 4
+
+
+def test_servos_go_limp_when_the_bus_stays_broken():
+    hw = FlakyHardware(fail_at=range(1, 1000))
+    c = controller.Controller(hw, compensation=False)
+    cycles = [c.step() for _ in range(controller.SERVO_LIMIT + 5)]
+    assert all(cy.state == "laeuft" for cy in cycles[:controller.SERVO_LIMIT - 1])
+    assert cycles[controller.SERVO_LIMIT - 1].state == "aus"
+    assert "servos_aus" in cycles[controller.SERVO_LIMIT - 1].flags
+    assert hw.relaxed and c.state == "aus"
+
+
+def test_standing_up_stops_when_the_servos_cannot_be_reached():
+    hw = FlakyHardware(fail_at=range(1, 1000))
+    c = controller.Controller(hw, compensation=False)
+    assert not c.stand_up(seconds=2.0)
+    assert c.state == "aus" and hw.relaxed
+    assert hw.calls == controller.SERVO_LIMIT
+
+
+def test_servo_errors_are_written_to_the_log(tmp_path):
+    log = tmp_path / "lauf.csv"
+    c = controller.Controller(FlakyHardware(fail_at={2}), compensation=False, log=log)
+    for _ in range(3):
+        c.step()
+    c.close()
+    rows = list(csv.reader(log.open(encoding="utf-8")))
+    assert rows[2][-1] == "servo_fehler" and rows[3][-1] == ""
+
+
+class BrokenServos:
+    """Servos hinter einem gestörten Bus: set_joint scheitert ab dem n-ten Aufruf, relax die ersten paar Male."""
+
+    def __init__(self, fail_from=None, relax_failures=0) -> None:
+        self.fail_from, self.relax_failures = fail_from, relax_failures
+        self.joints, self.relax_calls = [], 0
+
+    def set_joint(self, name, angle):
+        if self.fail_from is not None and len(self.joints) + 1 >= self.fail_from:
+            raise OSError("I2C")
+        self.joints.append(name)
+        return angle
+
+    def relax(self):
+        self.relax_calls += 1
+        if self.relax_calls <= self.relax_failures:
+            raise OSError("I2C")
+
+
+def test_pi_hardware_gives_up_a_cycle_at_the_first_bus_error():
+    """Mit hängendem Bus kostet jeder Versuch bis zum Timeout: nicht alle 12 Servos nacheinander probieren."""
+    from test_mpu6050 import IDEAL, FakeBus
+    import mpu6050
+    servos = BrokenServos(fail_from=4)
+    hw = controller.PiHardware(servos=servos, imu=mpu6050.Mpu6050(bus=FakeBus(), accel_correction=IDEAL))
+    with pytest.raises(OSError):
+        hw.send(policy.joint_dict(policy.STAND_ANGLES), controller.PERIOD)
+    assert len(servos.joints) == 3
+
+
+def test_pi_hardware_tries_several_times_to_relax(capsys):
+    from test_mpu6050 import IDEAL, FakeBus
+    import mpu6050
+    imu = mpu6050.Mpu6050(bus=FakeBus(), accel_correction=IDEAL)
+    servos = BrokenServos(relax_failures=2)
+    controller.PiHardware(servos=servos, imu=imu).relax(sleep=lambda s: None)
+    assert servos.relax_calls == 3 and "LiPo" not in capsys.readouterr().out
+    servos = BrokenServos(relax_failures=99)
+    controller.PiHardware(servos=servos, imu=imu).relax(sleep=lambda s: None)
+    assert servos.relax_calls == controller.RELAX_TRIES and "LiPo abstecken" in capsys.readouterr().out
+
+
+def test_pi_hardware_shortens_the_bus_timeout(monkeypatch):
+    import fcntl
+    import mpu6050
+    calls = []
+    monkeypatch.setattr(fcntl, "ioctl", lambda fd, request, value: calls.append((fd, request, value)))
+
+    class Bus:
+        fd = 7
+
+    class Sensor:
+        bus = Bus()
+
+        def calibrate(self):
+            calls.append("calibrate")
+    monkeypatch.setattr(mpu6050, "Mpu6050", Sensor)
+    hw = controller.PiHardware(servos=BrokenServos())
+    assert calls == [(7, 0x0702, 5), "calibrate"]       # 50 ms (Einheit 10 ms), vor dem Nullpunkt-Abgleich
+    assert hw.bus_timeout
+
+
+def test_bus_timeout_without_a_real_bus_is_skipped():
+    import mpu6050
+    assert mpu6050.set_i2c_timeout(None) is False
+    assert mpu6050.set_i2c_timeout(object()) is False

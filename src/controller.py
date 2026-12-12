@@ -14,6 +14,9 @@ Sicherheit (Plan 5.4):
 - Neigung über 30° -> Servos sofort locker, Schleife aus.
 - Netz liefert NaN, Lagesensor antwortet nicht, Takt mehr als 3 Takte zu spät ->
   dieser Takt ohne Netz (klassischer Trab). Fehlt der Lagesensor 0,5 s lang: anhalten.
+- I2C-Bus (der Servostrom stört ihn): Wartezeit 50 ms statt 1 s. Erreicht ein Befehl die Servos
+  nicht, fällt dieser Takt aus (beim nächsten kommen wieder alle Winkel). 0,5 s lang kein Befehl
+  durchgekommen -> Servos locker (mehrere Versuche), Schleife aus.
 - Alle Winkel gehen über servos.py und werden dort auf die Gelenkgrenzen begrenzt.
 - Echte Servos nur mit --hardware. Einschalten: Hund liegt, Liegepose wird gesendet,
   dann Servostrom an, dann langsam aufstehen.
@@ -48,6 +51,8 @@ PERIOD = 1.0 / CONTROL_HZ   # s, 50 Hz wie im Training
 TILT_LIMIT = 30.0           # Grad: darüber ist Nova am Umfallen
 LATE_LIMIT = 3.0            # Takte: so viel zu spät läuft der Takt ohne Netz
 IMU_LIMIT = 25              # Takte (0,5 s) ohne Lagesensor -> anhalten
+SERVO_LIMIT = 25            # Takte (0,5 s) ohne Befehl an die Servos (I2C) -> Servos locker, aus
+RELAX_TRIES = 5             # so oft versuchen, die Servos locker zu schalten, wenn der Bus gestört ist
 MAX_STEP = 8.0              # Grad pro Takt beim Aufstehen und Hinlegen höchstens
 SIM_MODE = os.environ.get("NOVA_SIM") == "1"
 SETTLE = 10                 # Takte, die sich die Simulation am Anfang setzen darf (sonst 20° Fehlmessung)
@@ -80,14 +85,18 @@ class PiHardware:
     """Echte Servos (PCA9685) und echter Lagesensor (MPU6050). Noch nicht auf der Hardware getestet."""
 
     def __init__(self, servos=None, imu=None) -> None:
+        import mpu6050
+
         if servos is None:
             from servos import Servos
 
             servos = Servos()
-        if imu is None:
-            from mpu6050 import Mpu6050
-
-            imu = Mpu6050()
+        created = imu is None
+        if created:
+            imu = mpu6050.Mpu6050()
+        # Kurze Wartezeit für den ganzen Bus 1, vor dem ersten längeren Lesen (Nullpunkt)
+        self.bus_timeout = mpu6050.set_i2c_timeout(getattr(imu, "bus", None))
+        if created:
             imu.calibrate()  # Nullpunkt des Gyroskops, Nova muss dabei still liegen
         self.servos, self.imu = servos, imu
 
@@ -95,13 +104,21 @@ class PiHardware:
         return self.imu.read()
 
     def send(self, angles, dt: float) -> None:
-        """Kinematik-Winkel -> Servo-Winkel, begrenzt in servos.py."""
+        """Kinematik-Winkel -> Servo-Winkel, begrenzt in servos.py. Beim ersten I2C-Fehler Abbruch (OSError):
+        Hängt der Bus, kostet jeder weitere Versuch noch einmal die Wartezeit."""
         for name in JOINT_ORDER:
             kinematic = getattr(angles[name[:2]], name[3:])
             self.servos.set_joint(name, to_servo_angle(name, kinematic))
 
-    def relax(self) -> None:
-        self.servos.relax()
+    def relax(self, sleep=time.sleep) -> None:
+        """Servos kraftlos schalten, bei Fehlern am Bus mehrmals versuchen."""
+        for _ in range(RELAX_TRIES):
+            try:
+                self.servos.relax()
+                return
+            except OSError:
+                sleep(0.02)
+        print("ACHTUNG: Servos konnten nicht locker geschaltet werden (I2C-Fehler). LiPo abstecken!")
 
 
 class DryHardware:
@@ -225,6 +242,7 @@ class Controller:
         self.time = 0.0
         self._gyro = (0.0, 0.0, 0.0)
         self._imu_failures = 0
+        self._servo_failures = 0
         self._last = joint_array(body_ik(STAND.feet, STAND.body))  # zuletzt gesendete Winkel
         self._log_file = None
         if log is not None:
@@ -274,11 +292,22 @@ class Controller:
             return False
         return True
 
-    def _send(self, angles: np.ndarray, dt: float, stance=ALL_FEET) -> None:
-        """Gewünschte Winkel senden. Mit Ausgleich geht der Befehl an die Servos, gemerkt werden die gewünschten."""
+    def _send(self, angles: np.ndarray, dt: float, flags: list[str], stance=ALL_FEET) -> bool:
+        """Gewünschte Winkel senden. Mit Ausgleich geht der Befehl an die Servos, gemerkt werden die gewünschten.
+        False = die Servos sind seit SERVO_LIMIT Takten nicht erreichbar und jetzt locker (Zustand "aus")."""
         command = angles if self.compensation is None else self.compensation(angles, stance, dt)
-        self.hardware.send(joint_dict(command), dt)
         self._last = angles
+        try:
+            self.hardware.send(joint_dict(command), dt)
+            self._servo_failures = 0
+        except OSError:
+            flags.append("servo_fehler")
+            self._servo_failures += 1
+            if self._servo_failures >= SERVO_LIMIT:
+                flags.append("servos_aus")
+                self.emergency_stop()
+                return False
+        return True
 
     def _write(self, dt, late, k, flags, output, angles) -> None:
         self.time += dt
@@ -326,8 +355,8 @@ class Controller:
         else:
             angles = joint_array(self.mode.act(k * output, PERIOD))
 
-        self._send(angles, dt, self.mode.stance())
-        self.state = "laeuft"
+        if self._send(angles, dt, flags, self.mode.stance()):
+            self.state = "laeuft"
         self._write(dt, late, k, flags, output, angles)
         return Cycle(self.state, k, tuple(flags), self.tilt, angles)
 
@@ -343,8 +372,10 @@ class Controller:
                 return False
             self.state = state
             angles = start + (target - start) * s
-            self._send(angles, dt)
+            ok = self._send(angles, dt, flags)
             self._write(dt, 0.0, 0.0, flags, None, angles)
+            if not ok:
+                return False
         return True
 
     def hold(self, pose: Pose, seconds: float, dt: float = PERIOD) -> bool:
@@ -355,8 +386,10 @@ class Controller:
             if not self._sense(dt, flags):
                 return False
             self.state = "halten"
-            self._send(angles, dt)
+            ok = self._send(angles, dt, flags)
             self._write(dt, 0.0, 0.0, flags, None, angles)
+            if not ok:
+                return False
         return True
 
     def stand_up(self, seconds: float = 2.0) -> bool:

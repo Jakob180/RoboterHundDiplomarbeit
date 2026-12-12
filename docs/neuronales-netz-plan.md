@@ -620,7 +620,8 @@ nur ca. 250 bis 260 °/s statt 443 bis 462 °/s laut Datenblatt, kein Überschwi
 0,005), Tempo 236 °/s. Mit diesen Werten kommt der klassische Trab in der Simulation kaum voran (6 % statt 92 % der
 Strecke), vor allem wegen des kleinen Kp. Nächster Schritt: Steifigkeit unter Last messen (Gewicht am Hebel), dann
 Gang (Takt, Schritthöhe) und Simulation anpassen und neu trainieren. Bei großen Sprüngen störte der Servostrom den
-I2C-Bus (siehe CLAUDE.md), für den Hund Kabelführung und Timeout beachten.
+I2C-Bus (siehe CLAUDE.md), für den Hund Kabelführung beachten; das Pi-Programm setzt seit 12.12.2026 ein
+I2C-Timeout von 50 ms und lässt Takte mit Bus-Fehlern aus.
 
 **Steifigkeit unter Last und Ausgleich (7.12.2026):** Eine Flasche (932 g an 2 cm, 0,18 N·m) drückt das Horn um 1,7°
 weg: Steifigkeit 6 bis 7 N·m/rad, mit den Sprüngen zusammen Kp ≈ 8 (bisher 30). Eingetragen: Kp 8, Tempo 250 °/s,

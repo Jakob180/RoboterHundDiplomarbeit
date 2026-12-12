@@ -75,7 +75,8 @@ SETTLE = 1.5               # s nach dem Anfahren der Startstellung
 BIAS_SAMPLES = 400         # Werte für den Nullpunkt des Gyroskops (ca. 0,5 s)
 STILL_DPS = 3.0            # °/s: so viel darf das Gyroskop dabei schwanken
 MAX_I2C_ERRORS = 200       # Lesefehler hintereinander, ab dann Abbruch (einzelne werden übersprungen)
-I2C_TIMEOUT = 0.05         # s: so lange wartet der Pi höchstens auf ein Gerät (Standard 1 s)
+I2C_TIMEOUT = mpu6050.I2C_TIMEOUT   # s: so lange wartet der Pi höchstens auf ein Gerät (Standard 1 s)
+set_i2c_timeout = mpu6050.set_i2c_timeout
 LATE = 0.05                # s: kommt ein Sprung so viel zu spät (Bus hing), verschiebt sich der Rest
 
 # Lagesensor schneller als im Hund: Tiefpass 188 Hz (1,9 ms Verzögerung statt 4,9 ms), 1.000 Werte pro
@@ -175,17 +176,6 @@ def record(servos, channel: int, bus, plan, address: int = mpu6050.ADDRESS, cloc
         times.append(round((before + clock()) / 2 - start, 6))  # Mitte des Lesens
         rates.append([round(v, 3) for v in g])
     return {"commands": commands, "t": times, "gyro": rates, "i2c_errors": errors}
-
-
-def set_i2c_timeout(bus, seconds: float = I2C_TIMEOUT) -> None:
-    """Wartezeit des I2C-Busses kürzen (gilt bis zum Neustart für den ganzen Bus 1). Ein hängendes Gerät
-    blockiert sonst 1 s lang alles. Geht nur am Pi (ioctl I2C_TIMEOUT, Einheit 10 ms)."""
-    try:
-        import fcntl
-
-        fcntl.ioctl(bus.fd, 0x0702, max(1, round(seconds * 100)))
-    except (AttributeError, ImportError, OSError):
-        pass
 
 
 def release(servos, channel: int, sleep=time.sleep, tries: int = 5) -> bool:

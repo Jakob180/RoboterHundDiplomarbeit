@@ -60,6 +60,25 @@ def _signed(high: int, low: int) -> int:
     return value - 0x10000 if value & 0x8000 else value
 
 
+I2C_TIMEOUT = 0.05           # s: so lange wartet der Pi höchstens auf ein Gerät am Bus (Linux-Standard 1 s)
+
+
+def set_i2c_timeout(bus, seconds: float = I2C_TIMEOUT) -> bool:
+    """Wartezeit des I2C-Busses kürzen. Gilt für den ganzen Bus 1 (auch für den PCA9685) bis zum Neustart.
+
+    Der Servostrom stört den Bus: Am Prüfstand (2.12.2026) hing er bis zu 1 s ("SDA stuck at low"), so
+    lange stünde die ganze Schleife. Mit 50 ms scheitert nur der eine Zugriff. ioctl I2C_TIMEOUT, Einheit
+    10 ms, geht nur am Pi. True, wenn es geklappt hat.
+    """
+    try:
+        import fcntl
+
+        fcntl.ioctl(bus.fd, 0x0702, max(1, round(seconds * 100)))
+        return True
+    except (AttributeError, ImportError, OSError, TypeError):
+        return False
+
+
 class Mpu6050:
     def __init__(self, bus=None, address: int = ADDRESS, mount=MOUNT, accel_correction=ACCEL_CORRECTION) -> None:
         if bus is None:
